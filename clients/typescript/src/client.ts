@@ -75,6 +75,11 @@ export interface JsonApiClient {
   resource<T>(path: string): JsonApiResourceHandle<T>;
 }
 
+/** Encodes a resource id for safe interpolation into a URL path segment. */
+function encodeId(id: string | number): string {
+  return encodeURIComponent(String(id));
+}
+
 function queryString<T>(query?: QueryFn<T> | RawQueryParams): string {
   if (!query) return '';
   if (typeof query === 'function') {
@@ -165,17 +170,21 @@ export function createJsonApiClient(
         },
         async get(id, query) {
           return single<T>(
-            await send('GET', `${cleanPath}/${id}`, { qs: queryString(query) }),
+            await send('GET', `${cleanPath}/${encodeId(id)}`, {
+              qs: queryString(query),
+            }),
           );
         },
         async post(body) {
           return single<T>(await send('POST', cleanPath, { body }));
         },
         async patch(id, body) {
-          return single<T>(await send('PATCH', `${cleanPath}/${id}`, { body }));
+          return single<T>(
+            await send('PATCH', `${cleanPath}/${encodeId(id)}`, { body }),
+          );
         },
         async delete(id) {
-          await send('DELETE', `${cleanPath}/${id}`);
+          await send('DELETE', `${cleanPath}/${encodeId(id)}`);
         },
       };
     },

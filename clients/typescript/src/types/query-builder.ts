@@ -73,10 +73,10 @@ type NestedAttributeKeys<T> = {
  * Escape hatch for filter paths deeper than one relationship level, e.g.
  * "comments.author.name" (a to-many relationship's to-one relationship's
  * attribute). The backend walks dot-paths up to a recursion guard
- * (`FilterExpressionComposer.MaxRecursionDepth`, 5 segments) and goes
- * through to-many relationships via `Any()`; modeling every reachable
- * path at the type level isn't worth it, so only the first segment (a
- * real relationship on `T`) is checked. Everything past the first dot is
+ * (`FilterExpressionComposer.MaxRecursionDepth`, 5 nested to-many
+ * traversals via `Any()`; to-one segments are unlimited); modeling every
+ * reachable path at the type level isn't worth it, so only the first
+ * segment (a real relationship on `T`) is checked. Everything past the first dot is
  * unverified at compile time; a typo two levels deep is a runtime 200
  * with the filter silently ignored (or a 400 in strict mode), not a
  * compile error.

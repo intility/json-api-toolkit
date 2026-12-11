@@ -8,7 +8,8 @@
  *   `resource<T>(path)` handles cover query building, hydration, and error
  *   handling for reads and writes in one call path.
  * - **Hydration**: `hydrateResponse` resolves relationships from the
- *   `included` array and returns plain objects as `{ data, meta, links }`.
+ *   `included` array and returns plain objects: `{ data, pagination }` for
+ *   lists, `{ data }` for single resources.
  *   Used internally by the client; exported for interop.
  * - **Query builder**: `JsonApiQueryBuilder` builds type-safe JSON:API
  *   query strings with filters, sorts, includes, sparse fieldsets, and

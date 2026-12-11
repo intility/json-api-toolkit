@@ -50,11 +50,13 @@ uv pip install -r docs/requirements.txt
 uv run zensical serve
 ```
 
-If you change C# XML doc comments, regenerate the API reference first:
+If you change C# XML doc comments, regenerate the API reference first. The
+generator comes from Intility's GitHub NuGet feed, so this step needs access
+to that feed:
 
 ```bash
 dotnet build JsonApiToolkit/JsonApiToolkit.csproj -c Release -o JsonApiToolkit/bin/docs
-dotnet tool run dotnet-api-docs -- --input JsonApiToolkit/bin/docs --output docs/api --strict
+dnx --yes Intility.DotnetApiDocs@0.1.5 --input JsonApiToolkit/bin/docs --output docs/api --strict
 ```
 
 ## Tests

@@ -73,13 +73,11 @@ jobs:
         run: dotnet build JsonApiToolkit/JsonApiToolkit.csproj -c Release -o
           JsonApiToolkit/bin/docs
 
-      - name: Install Intility.DotnetApiDocs
+      - name: Generate API reference
         env:
           NUGET_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: dotnet tool install -g Intility.DotnetApiDocs --version 0.1.5
-
-      - name: Generate API reference
-        run: dotnet-api-docs --input JsonApiToolkit/bin/docs --output docs/api --strict
+        run: dnx --yes Intility.DotnetApiDocs@0.1.5 --input JsonApiToolkit/bin/docs
+          --output docs/api --strict
 
       - name: Install Python dependencies
         run: uv venv && uv pip install -r docs/requirements.txt

@@ -35,26 +35,31 @@ public static class TypeScriptEmitter
 
         foreach ((Type? type, string? wireType) in ordered)
         {
-            EmitInterface(sb, type, wireTypeByType, nullability);
+            List<(string Name, string TsType, bool Nullable)> attributes = MapAttributes(
+                type,
+                nullability
+            );
+            EmitInterface(sb, type, wireTypeByType, attributes);
             sb.AppendLine();
-            EmitDescriptor(sb, type, wireType, wireTypeByType);
+            EmitDescriptor(sb, type, wireType, wireTypeByType, attributes);
             sb.AppendLine();
         }
 
         return sb.ToString().TrimEnd() + Environment.NewLine;
     }
 
-    private static void EmitInterface(
-        StringBuilder sb,
+    /// <summary>
+    /// Maps a resource's attribute properties once, for both the interface
+    /// and the descriptor. Attributes the tool cannot map are skipped with
+    /// a warning to stderr.
+    /// </summary>
+    private static List<(string Name, string TsType, bool Nullable)> MapAttributes(
         Type type,
-        Dictionary<Type, string> wireTypeByType,
         NullabilityInfoContext nullability
     )
     {
-        sb.AppendLine($"export interface {type.Name} {{");
-        sb.AppendLine("  id: string;"); // JSON:API ids are always strings on the wire
-
-        foreach (PropertyInfo prop in MappedAttributes(type))
+        List<(string Name, string TsType, bool Nullable)> attributes = [];
+        foreach (PropertyInfo prop in EntityMapper.GetAttributeProperties(type))
         {
             (string TsType, bool Nullable)? mapped = MapAttributeType(prop, nullability);
             if (mapped is null)
@@ -66,10 +71,27 @@ public static class TypeScriptEmitter
                 continue;
             }
 
-            (string? tsType, bool nullable) = mapped.Value;
-            sb.AppendLine(
-                $"  {EntityMapper.GetAttributeName(prop)}: {tsType}{(nullable ? " | null" : "")};"
+            attributes.Add(
+                (EntityMapper.GetAttributeName(prop), mapped.Value.TsType, mapped.Value.Nullable)
             );
+        }
+
+        return attributes;
+    }
+
+    private static void EmitInterface(
+        StringBuilder sb,
+        Type type,
+        Dictionary<Type, string> wireTypeByType,
+        IReadOnlyList<(string Name, string TsType, bool Nullable)> attributes
+    )
+    {
+        sb.AppendLine($"export interface {type.Name} {{");
+        sb.AppendLine("  id: string;"); // JSON:API ids are always strings on the wire
+
+        foreach ((string name, string tsType, bool nullable) in attributes)
+        {
+            sb.AppendLine($"  {name}: {tsType}{(nullable ? " | null" : "")};");
         }
 
         foreach (PropertyInfo prop in EntityMapper.GetRelationshipProperties(type))
@@ -103,13 +125,11 @@ public static class TypeScriptEmitter
         StringBuilder sb,
         Type type,
         string wireType,
-        Dictionary<Type, string> wireTypeByType
+        Dictionary<Type, string> wireTypeByType,
+        IReadOnlyList<(string Name, string TsType, bool Nullable)> attributes
     )
     {
-        var nullability = new NullabilityInfoContext();
-        IEnumerable<string> attributes = MappedAttributes(type)
-            .Where(p => MapAttributeType(p, nullability) is not null)
-            .Select(Name);
+        IEnumerable<string> attributeNames = attributes.Select(a => $"\"{a.Name}\"");
 
         List<PropertyInfo> relationships =
         [
@@ -128,17 +148,12 @@ public static class TypeScriptEmitter
 
         sb.AppendLine($"export const {type.Name}: JsonApiResourceDescriptor<{type.Name}> = {{");
         sb.AppendLine($"  type: \"{wireType}\",");
-        sb.AppendLine($"  attributes: [{string.Join(", ", attributes)}],");
+        sb.AppendLine($"  attributes: [{string.Join(", ", attributeNames)}],");
         sb.AppendLine($"  toOne: [{string.Join(", ", toOne)}],");
         sb.AppendLine($"  toMany: [{string.Join(", ", toMany)}],");
         sb.AppendLine("};");
 
         static string Name(PropertyInfo p) => $"\"{EntityMapper.GetAttributeName(p)}\"";
-    }
-
-    private static IEnumerable<PropertyInfo> MappedAttributes(Type type)
-    {
-        return EntityMapper.GetAttributeProperties(type);
     }
 
     /// <summary>

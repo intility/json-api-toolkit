@@ -2,10 +2,7 @@
 
 [![TypeScript Release](https://github.com/intility/json-api-toolkit/actions/workflows/typescript-release.yml/badge.svg)](https://github.com/intility/json-api-toolkit/actions/workflows/typescript-release.yml)
 
-Typed TypeScript client for [JsonApiToolkit](https://github.com/intility/json-api-toolkit)
-backends: fetch client with resource handles, a type-safe query builder,
-hydration of compound documents, JSON:API error types, and an optional
-TanStack Query adapter.
+Typed TypeScript client for [JsonApiToolkit](https://github.com/intility/json-api-toolkit) backends: fetch client with resource handles, a type-safe query builder, hydration of compound documents, JSON:API error types, and an optional TanStack Query adapter.
 
 ## Installation
 
@@ -16,9 +13,7 @@ deno add jsr:@intility/json-api-client
 
 ## Usage
 
-Generate `api-types.gen.ts` from your C# models with
-[`jsonapi-typegen`](https://intility.github.io/json-api-toolkit/typegen/),
-then:
+Generate `api-types.gen.ts` from your C# models with [`jsonapi-typegen`](https://intility.github.io/json-api-toolkit/typegen/), then:
 
 ```ts
 import { createJsonApiClient } from "@intility/json-api-client";

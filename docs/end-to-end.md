@@ -8,8 +8,8 @@ JsonApiToolkit ships as three packages that work together:
 | `Intility.JsonApiToolkit.TypeGen` (NuGet tool) | Generates TypeScript types and resource descriptors from your C# models. |
 | `@intility/json-api-client` (JSR) | Typed fetch client, query builder, and hydration for the browser or Node. |
 
-This page walks through all three with one `Article` resource. The runnable
-version is `samples/ContractApi` in the repository.
+This page walks through all three with one `Article` resource.
+The runnable version is `samples/ContractApi` in the repository.
 
 ## 1. Build the API
 
@@ -37,8 +37,8 @@ public class Article
 }
 ```
 
-Register the toolkit. `UseResourceAttributeTypeNames` makes included
-resources use the attribute name, so they match the generated descriptors:
+Register the toolkit.
+`UseResourceAttributeTypeNames` makes included resources use the attribute name, so they match the generated descriptors:
 
 ```csharp
 builder.Services.AddJsonApiToolkit(options =>
@@ -67,8 +67,7 @@ public class ArticlesController(AppDbContext db) : JsonApiController
 }
 ```
 
-See [Getting Started](getting-started.md) and [Querying](querying.md) for the
-rest of the server side.
+See [Getting Started](getting-started.md) and [Querying](querying.md) for the rest of the server side.
 
 ## 2. Generate the TypeScript types
 
@@ -96,8 +95,9 @@ export const Article: JsonApiResourceDescriptor<Article> = {
 };
 ```
 
-Add `--check` to the same command in CI. It exits non-zero when the checked-in
-file is stale. See [TypeScript type generation](typegen.md).
+Add `--check` to the same command in CI.
+It exits non-zero when the checked-in file is stale.
+See [TypeScript type generation](typegen.md).
 
 ## 3. Call the API from TypeScript
 
@@ -123,7 +123,7 @@ await articles.patch(created.id, { title: "Renamed" });
 await articles.delete(created.id);
 ```
 
-The descriptor gives the client the path, the wire type, and the relationship
-names. Hydration fills in what the wire omits. A non-2xx response throws
-`JsonApiRequestError`. See [TypeScript client](typescript-client.md) for the
-query builder, error handling, and the TanStack Query adapter.
+The descriptor gives the client the path, the wire type, and the relationship names.
+Hydration fills in what the wire omits.
+A non-2xx response throws `JsonApiRequestError`.
+See [TypeScript client](typescript-client.md) for the query builder, error handling, and the TanStack Query adapter.

@@ -1,9 +1,7 @@
 # JsonApiToolkit TypeGen
 
-A .NET tool that generates TypeScript resource types and descriptors from
-`[JsonApiResource]`-attributed C# models. It reuses the classification
-[JsonApiToolkit](https://www.nuget.org/packages/Intility.JsonApiToolkit)
-uses at runtime, so the generated types match what your API sends.
+A .NET tool that generates TypeScript resource types and descriptors from `[JsonApiResource]`-attributed C# models.
+It reuses the classification [JsonApiToolkit](https://www.nuget.org/packages/Intility.JsonApiToolkit) uses at runtime, so the generated types match what your API sends.
 
 ## Installation
 
@@ -21,8 +19,7 @@ dotnet jsonapi-typegen --assembly bin/Release/net10.0/MyApi.dll --out api-types.
 
 Add `--check` in CI. It exits non-zero when the checked-in file is stale.
 
-The output is consumed by
-[`@intility/json-api-client`](https://jsr.io/@intility/json-api-client).
+The output is consumed by [`@intility/json-api-client`](https://jsr.io/@intility/json-api-client).
 
 ## Documentation
 

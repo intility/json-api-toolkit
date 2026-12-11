@@ -54,7 +54,56 @@ public class CliIntegrationTests
     [Fact]
     public void Run_prints_usage_and_exits_zero_for_help()
     {
-        Assert.Equal(0, TypeGenCli.Run(["--help"]));
-        Assert.Equal(0, TypeGenCli.Run(["-h"]));
+        foreach (string flag in new[] { "--help", "-h" })
+        {
+            (int exit, string output) = CaptureOutput(() => TypeGenCli.Run([flag]));
+            Assert.Equal(0, exit);
+            Assert.StartsWith("Usage: jsonapi-typegen", output);
+        }
+    }
+
+    [Fact]
+    public void Run_emits_the_client_import_specifier()
+    {
+        var contractApiDll = typeof(ContractApi.Author).Assembly.Location;
+        var outPath = Path.Join(Path.GetTempPath(), $"cli-test-{Guid.NewGuid():N}.ts");
+
+        try
+        {
+            int exit = TypeGenCli.Run([
+                "--assembly",
+                contractApiDll,
+                "--out",
+                outPath,
+                "--client-import",
+                "@scope/custom-client",
+            ]);
+            Assert.Equal(0, exit);
+
+            var generated = File.ReadAllText(outPath);
+            Assert.Contains(
+                "import type { JsonApiResourceDescriptor } from \"@scope/custom-client\";",
+                generated
+            );
+        }
+        finally
+        {
+            File.Delete(outPath);
+        }
+    }
+
+    private static (int Exit, string Output) CaptureOutput(Func<int> run)
+    {
+        var original = Console.Out;
+        using var writer = new StringWriter();
+        Console.SetOut(writer);
+        try
+        {
+            return (run(), writer.ToString());
+        }
+        finally
+        {
+            Console.SetOut(original);
+        }
     }
 }

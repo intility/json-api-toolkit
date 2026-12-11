@@ -81,9 +81,10 @@ export function hydrateResponse<T>(
   descriptors?: JsonApiResourceDescriptors,
 ): HydratedList<T>;
 export function hydrateResponse<T>(
-  response: JsonApiSingleResponse | JsonApiArrayResponse,
+  response: JsonApiSingleResponse | JsonApiArrayResponse | null,
   descriptors: JsonApiResourceDescriptors = {},
 ): HydratedSingle<T> | HydratedList<T> {
+  if (response == null || response.data == null) return { data: null as T };
   const map = buildIncludedMap(response.included);
   if (Array.isArray(response.data)) {
     return {

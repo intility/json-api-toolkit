@@ -71,8 +71,13 @@ jobs:
         run: |
           BASE=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' JsonApiToolkit.TypeGen/JsonApiToolkit.TypeGen.csproj)
           IFS='.' read -r MAJOR MINOR PATCH <<< "$BASE"
-          dotnet pack JsonApiToolkit.TypeGen/JsonApiToolkit.TypeGen.csproj -c Release --no-restore \
-            -p:Version="$MAJOR.$MINOR.$((PATCH + 1))-next.${{ github.run_number }}"
+          SNAPSHOT="$MAJOR.$MINOR.$((PATCH + 1))-next.${{ github.run_number }}"
+          # Bump the version in the csproj instead of -p:Version: a global
+          # MSBuild property would also override the JsonApiToolkit
+          # ProjectReference, putting a never-published version in the nuspec
+          # dependency range.
+          sed -i "s:<Version>$BASE</Version>:<Version>$SNAPSHOT</Version>:" JsonApiToolkit.TypeGen/JsonApiToolkit.TypeGen.csproj
+          dotnet pack JsonApiToolkit.TypeGen/JsonApiToolkit.TypeGen.csproj -c Release --no-restore
 
       - name: NuGet login
         id: login

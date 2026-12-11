@@ -265,13 +265,9 @@ export class JsonApiQueryBuilder<T> {
     }
 
     // Included-relationship filters: filter[relationship][field][op]=value.
-    // Unlike a plain filter, the op segment is never omitted for "eq": the
-    // backend's bracket-filter parser always expects exactly 3 segments.
-    for (const { relationship, field, op, value } of this.includeFilters) {
-      params.append(
-        `filter[${relationship}][${field}][${op}]`,
-        serializeValue(value),
-      );
+    for (const filter of this.includeFilters) {
+      const [key, value] = serializeIncludedGroupFilter(filter, []);
+      params.append(key, value);
     }
 
     // Sort

@@ -1,9 +1,7 @@
 # TypeScript type generation
 
-`jsonapi-typegen` generates TypeScript resource types from your
-`[JsonApiResource]`-attributed C# models. It reuses JsonApiToolkit's own
-attribute and relationship classification, so the generated types match what
-your API sends.
+`jsonapi-typegen` generates TypeScript resource types from your `[JsonApiResource]`-attributed C# models.
+It reuses JsonApiToolkit's own attribute and relationship classification, so the generated types match what your API sends.
 
 ## Installation
 
@@ -28,9 +26,8 @@ public class Article
 }
 ```
 
-`[JsonApiResource("articles")]` sets the wire `type`. Set
-`JsonApiOptions.UseResourceAttributeTypeNames` so included resources carry
-the same name as their descriptor (see [Querying](querying.md#sparse-fieldsets)).
+`[JsonApiResource("articles")]` sets the wire `type`.
+Set `JsonApiOptions.UseResourceAttributeTypeNames` so included resources carry the same name as their descriptor (see [Querying](querying.md#sparse-fieldsets)).
 
 ## Generate
 
@@ -45,7 +42,7 @@ dotnet jsonapi-typegen --assembly bin/Release/net10.0/MyApi.dll --out api-types.
 | `--assembly <path>` | Required. The compiled API assembly to read. |
 | `--out <path>` | Required. The TypeScript file to write. |
 | `--check` | Do not write. Exit non-zero when the file is stale. Use it as a CI gate. |
-| `--client-import <specifier>` | Import the descriptor type from another module than `@intility/json-api-client`, for example a relative path in a monorepo. |
+| `--client-import <specifier>` | Import the descriptor type from a module other than `@intility/json-api-client`, for example a relative path in a monorepo. |
 | `--help`, `-h` | Print usage and exit. |
 
 An unknown argument or a missing required flag exits with code 1.
@@ -74,24 +71,18 @@ export const Article: JsonApiResourceDescriptor<Article> = {
 > [!TIP]
 > Exclude the generated file from your lint and format rules.
 
-Attribute nullability follows the C# annotations. Relationships are always
-`T | null` or `T[]`, because hydration fills those in when the wire omits a
-relationship.
+Attribute nullability follows the C# annotations.
+Relationships are always `T | null` or `T[]`, because hydration fills those in when the wire omits a relationship.
 
-Pass the descriptor to `client.resource()` in
-[`@intility/json-api-client`](typescript-client.md). The client reads the
-path, wire type, and relationship names from it. The `attributes` array is
-what `fields()` types against.
+Pass the descriptor to `client.resource()` in [`@intility/json-api-client`](typescript-client.md).
+The client reads the path, wire type, and relationship names from it.
+The `attributes` array is what `fields()` types against.
 
 ## Limits
 
-- A relationship to a type without `[JsonApiResource]` is dropped with a
-  warning.
-- A property type the toolkit does not map (outside string, bool, numeric,
-  `DateTime`, `Guid`, enum, and primitive arrays) is skipped with a warning.
-- An enum is emitted as a string literal union, which assumes
-  `JsonStringEnumConverter`. The tool can only see the converter when it is
-  applied with `[JsonConverter]` on the enum or the property. A converter
-  registered globally in `Program.cs` is not visible, so the tool warns.
-  Add the attribute to silence the warning, or verify against a real
-  response.
+- A relationship to a type without `[JsonApiResource]` is dropped with a warning.
+- A property type the toolkit does not map (outside string, bool, numeric, `DateTime`, `Guid`, enum, and primitive arrays) is skipped with a warning.
+- An enum is emitted as a string literal union, which assumes `JsonStringEnumConverter`.
+  The tool can only see the converter when it is applied with `[JsonConverter]` on the enum or the property.
+  A converter registered globally in `Program.cs` is not visible, so the tool warns.
+  Add the attribute to silence the warning, or verify against a real response.
