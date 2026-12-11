@@ -1,5 +1,32 @@
 # Changelog
 
+## [2.4.0](https://github.com/intility/json-api-toolkit/compare/v2.3.1...v2.4.0) (2026-12-11)
+
+
+### Features
+
+* **typegen:** emit resource descriptors and use them for honest hydration ([f230f39](https://github.com/intility/json-api-toolkit/commit/f230f39ca8f7c3967924d3a99c1db09dc15fc331))
+* TypeScript client v1 groundwork, TypeGen, and AllowedCustomFilterKeys ([#210](https://github.com/intility/json-api-toolkit/issues/210)) ([f230f39](https://github.com/intility/json-api-toolkit/commit/f230f39ca8f7c3967924d3a99c1db09dc15fc331))
+
+
+### Bug Fixes
+
+* remove unused Intility.Logging.AspNetCore dependency ([#242](https://github.com/intility/json-api-toolkit/issues/242)) ([846e677](https://github.com/intility/json-api-toolkit/commit/846e677baae737c1b800eef117550ad405b9ec01))
+
+
+### Build System
+
+* Bump the backend group with 1 update ([#230](https://github.com/intility/json-api-toolkit/issues/230)) ([ad62198](https://github.com/intility/json-api-toolkit/commit/ad621987b6eb70f58d8fa1c7695410c5d3ed257c))
+* **deps:** Bump intility-bifrost-zensical from 0.1.2 to 0.4.0 in /docs in the pip group across 1 directory ([#261](https://github.com/intility/json-api-toolkit/issues/261)) ([81cabf5](https://github.com/intility/json-api-toolkit/commit/81cabf5ffb806c3d1401c9468dd3cac35707ac29))
+
+
+### CI
+
+* apply secmgmt repo standards ([ce7d6a1](https://github.com/intility/json-api-toolkit/commit/ce7d6a181e6c3853137294733bdc64f8c961f079))
+* **deps:** Bump the github-actions group across 1 directory with 5 updates ([#246](https://github.com/intility/json-api-toolkit/issues/246)) ([53a32dd](https://github.com/intility/json-api-toolkit/commit/53a32dda011b71687780094766c89e0faf415c40))
+* **deps:** Bump the github-actions group across 1 directory with 5 updates ([#254](https://github.com/intility/json-api-toolkit/issues/254)) ([ae2f88b](https://github.com/intility/json-api-toolkit/commit/ae2f88b14e24cc8756c8d7a229c3947cfc5673ff))
+* **deps:** Bump the github-actions group with 3 updates ([#228](https://github.com/intility/json-api-toolkit/issues/228)) ([8c6d660](https://github.com/intility/json-api-toolkit/commit/8c6d66096eaa9f54397b493941e51b16b91ad927))
+
 ## [2.3.1](https://github.com/intility/json-api-toolkit/compare/v2.3.0...v2.3.1) (2026-09-15)
 
 

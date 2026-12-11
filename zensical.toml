@@ -4,7 +4,7 @@ site_description = "Documentation for Intility JsonApiToolkit"
 site_url = "https://intility.github.io/json-api-toolkit/"
 
 [project.extra]
-version = "2.3.1" # x-release-please-version
+version = "2.4.0" # x-release-please-version
 
 [project.theme]
 name = "intility-bifrost"
