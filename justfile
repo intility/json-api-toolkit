@@ -41,7 +41,8 @@ docs:
     #!/usr/bin/env bash
     set -euo pipefail
     dotnet build JsonApiToolkit/JsonApiToolkit.csproj -c Release -o JsonApiToolkit/bin/docs
-    dnx --yes Intility.DotnetApiDocs@0.1.5 --input JsonApiToolkit/bin/docs --output docs/api --strict
+    dotnet tool install -g Intility.DotnetApiDocs --version 0.1.5
+    dotnet-api-docs --input JsonApiToolkit/bin/docs --output docs/api --strict
     uv venv --allow-existing
     uv pip install -r docs/requirements.txt
     uv run zensical serve
