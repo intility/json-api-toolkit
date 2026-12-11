@@ -37,16 +37,15 @@ internal static class ReflectionMethodCache
         {
             lock (s_lock)
             {
-                s_enumerableAnyWithPredicate ??=
-                    typeof(Enumerable)
-                        .GetMethods()
-                        .FirstOrDefault(m =>
-                            m.Name == "Any"
-                            && m.GetParameters().Length == 2
-                            && m.GetParameters()[1].ParameterType.IsGenericType
-                            && m.GetParameters()[1].ParameterType.GetGenericTypeDefinition()
-                                == typeof(Func<,>)
-                        )
+                s_enumerableAnyWithPredicate ??= typeof(Enumerable)
+                    .GetMethods()
+                    .FirstOrDefault(m =>
+                        m.Name == "Any"
+                        && m.GetParameters().Length == 2
+                        && m.GetParameters()[1].ParameterType.IsGenericType
+                        && m.GetParameters()[1].ParameterType.GetGenericTypeDefinition()
+                            == typeof(Func<,>)
+                    )
                     ?? throw new InvalidOperationException(
                         "Could not find Enumerable.Any<T>(IEnumerable<T>, Func<T, bool>) method. "
                             + "This is a core .NET method that should always exist. "
@@ -67,10 +66,9 @@ internal static class ReflectionMethodCache
         {
             lock (s_lock)
             {
-                s_enumerableContains ??=
-                    typeof(Enumerable)
-                        .GetMethods()
-                        .FirstOrDefault(m => m.Name == "Contains" && m.GetParameters().Length == 2)
+                s_enumerableContains ??= typeof(Enumerable)
+                    .GetMethods()
+                    .FirstOrDefault(m => m.Name == "Contains" && m.GetParameters().Length == 2)
                     ?? throw new InvalidOperationException(
                         "Could not find Enumerable.Contains<T>(IEnumerable<T>, T) method. "
                             + "This is a core .NET method that should always exist. "
@@ -91,10 +89,9 @@ internal static class ReflectionMethodCache
         {
             lock (s_lock)
             {
-                s_enumerableWhere ??=
-                    typeof(Enumerable)
-                        .GetMethods()
-                        .FirstOrDefault(m => m.Name == "Where" && m.GetParameters().Length == 2)
+                s_enumerableWhere ??= typeof(Enumerable)
+                    .GetMethods()
+                    .FirstOrDefault(m => m.Name == "Where" && m.GetParameters().Length == 2)
                     ?? throw new InvalidOperationException(
                         "Could not find Enumerable.Where<T>(IEnumerable<T>, Func<T, bool>) method. "
                             + "This is a core .NET method that should always exist. "
@@ -115,14 +112,11 @@ internal static class ReflectionMethodCache
         Type propertyType
     )
     {
-        var method =
-            typeof(Queryable)
-                .GetMethods()
-                .FirstOrDefault(m =>
-                    m.Name == methodName
-                    && m.IsGenericMethodDefinition
-                    && m.GetParameters().Length == 2
-                )
+        var method = typeof(Queryable)
+            .GetMethods()
+            .FirstOrDefault(m =>
+                m.Name == methodName && m.IsGenericMethodDefinition && m.GetParameters().Length == 2
+            )
             ?? throw new InvalidOperationException(
                 $"Could not find Queryable.{methodName} method. "
                     + "This is a core .NET method that should always exist. "
@@ -141,16 +135,15 @@ internal static class ReflectionMethodCache
         {
             lock (s_lock)
             {
-                s_efCoreIncludeExpression ??=
-                    typeof(EntityFrameworkQueryableExtensions)
-                        .GetMethods()
-                        .FirstOrDefault(m =>
-                            m.Name == "Include"
-                            && m.GetParameters().Length == 2
-                            && m.GetParameters()[1].ParameterType.IsGenericType
-                            && m.GetParameters()[1].ParameterType.GetGenericTypeDefinition()
-                                == typeof(Expression<>)
-                        )
+                s_efCoreIncludeExpression ??= typeof(EntityFrameworkQueryableExtensions)
+                    .GetMethods()
+                    .FirstOrDefault(m =>
+                        m.Name == "Include"
+                        && m.GetParameters().Length == 2
+                        && m.GetParameters()[1].ParameterType.IsGenericType
+                        && m.GetParameters()[1].ParameterType.GetGenericTypeDefinition()
+                            == typeof(Expression<>)
+                    )
                     ?? throw new InvalidOperationException(
                         "Could not find EntityFrameworkQueryableExtensions.Include<TEntity, TProperty> method. "
                             + "Ensure Microsoft.EntityFrameworkCore is properly referenced. "
@@ -168,41 +161,37 @@ internal static class ReflectionMethodCache
     /// </summary>
     internal static MethodInfo GetQueryableSelectMethod(Type sourceType, Type projectionType)
     {
-        return s_queryableSelectInstances.GetOrAdd(
-            (sourceType, projectionType),
-            key =>
+        return s_queryableSelectInstances.GetOrAdd((sourceType, projectionType), key =>
+        {
+            if (s_queryableSelect == null)
             {
-                if (s_queryableSelect == null)
+                lock (s_lock)
                 {
-                    lock (s_lock)
-                    {
-                        s_queryableSelect ??=
-                            typeof(Queryable)
-                                .GetMethods()
-                                .FirstOrDefault(m =>
-                                    m.Name == "Select"
-                                    && m.GetParameters().Length == 2
-                                    && m.GetParameters()[1].ParameterType.IsGenericType
-                                    && m.GetParameters()[1].ParameterType.GetGenericTypeDefinition()
-                                        == typeof(Expression<>)
-                                    // Distinguish Select<T,R>(expr) from Select<T,R>(indexExpr):
-                                    // the non-indexed overload has Func<T,R> (2 type args), the other has Func<T,int,R> (3)
-                                    && m.GetParameters()[1]
-                                        .ParameterType.GetGenericArguments()[0]
-                                        .GetGenericArguments()
-                                        .Length == 2
-                                )
-                            ?? throw new InvalidOperationException(
-                                "Could not find Queryable.Select<TSource, TResult>(IQueryable<TSource>, Expression<Func<TSource, TResult>>) method. "
-                                    + "This is a core .NET method that should always exist. "
-                                    + "Please report this issue at https://github.com/intility/json-api-toolkit/issues"
-                            );
-                    }
+                    s_queryableSelect ??= typeof(Queryable)
+                        .GetMethods()
+                        .FirstOrDefault(m =>
+                            m.Name == "Select"
+                            && m.GetParameters().Length == 2
+                            && m.GetParameters()[1].ParameterType.IsGenericType
+                            && m.GetParameters()[1].ParameterType.GetGenericTypeDefinition()
+                                == typeof(Expression<>)
+                            // Distinguish Select<T,R>(expr) from Select<T,R>(indexExpr):
+                            // the non-indexed overload has Func<T,R> (2 type args), the other has Func<T,int,R> (3)
+                            && m.GetParameters()[1]
+                                .ParameterType.GetGenericArguments()[0]
+                                .GetGenericArguments()
+                                .Length == 2
+                        )
+                        ?? throw new InvalidOperationException(
+                            "Could not find Queryable.Select<TSource, TResult>(IQueryable<TSource>, Expression<Func<TSource, TResult>>) method. "
+                                + "This is a core .NET method that should always exist. "
+                                + "Please report this issue at https://github.com/intility/json-api-toolkit/issues"
+                        );
                 }
-
-                return s_queryableSelect.MakeGenericMethod(key.Source, key.Projection);
             }
-        );
+
+            return s_queryableSelect.MakeGenericMethod(key.Source, key.Projection);
+        });
     }
 
     /// <summary>
@@ -211,35 +200,31 @@ internal static class ReflectionMethodCache
     /// </summary>
     internal static MethodInfo GetEfCoreToListAsyncMethod(Type elementType)
     {
-        return s_efCoreToListAsyncInstances.GetOrAdd(
-            elementType,
-            type =>
+        return s_efCoreToListAsyncInstances.GetOrAdd(elementType, type =>
+        {
+            if (s_efCoreToListAsync == null)
             {
-                if (s_efCoreToListAsync == null)
+                lock (s_lock)
                 {
-                    lock (s_lock)
-                    {
-                        s_efCoreToListAsync ??=
-                            typeof(EntityFrameworkQueryableExtensions)
-                                .GetMethods()
-                                .FirstOrDefault(m =>
-                                    m.Name == "ToListAsync"
-                                    && m.GetParameters().Length == 2
-                                    && m.GetParameters()[0].ParameterType.IsGenericType
-                                    && m.GetParameters()[0].ParameterType.GetGenericTypeDefinition()
-                                        == typeof(IQueryable<>)
-                                )
-                            ?? throw new InvalidOperationException(
-                                "Could not find EntityFrameworkQueryableExtensions.ToListAsync<T>(IQueryable<T>, CancellationToken) method. "
-                                    + "Ensure Microsoft.EntityFrameworkCore is properly referenced. "
-                                    + "Please report this issue at https://github.com/intility/json-api-toolkit/issues"
-                            );
-                    }
+                    s_efCoreToListAsync ??= typeof(EntityFrameworkQueryableExtensions)
+                        .GetMethods()
+                        .FirstOrDefault(m =>
+                            m.Name == "ToListAsync"
+                            && m.GetParameters().Length == 2
+                            && m.GetParameters()[0].ParameterType.IsGenericType
+                            && m.GetParameters()[0].ParameterType.GetGenericTypeDefinition()
+                                == typeof(IQueryable<>)
+                        )
+                        ?? throw new InvalidOperationException(
+                            "Could not find EntityFrameworkQueryableExtensions.ToListAsync<T>(IQueryable<T>, CancellationToken) method. "
+                                + "Ensure Microsoft.EntityFrameworkCore is properly referenced. "
+                                + "Please report this issue at https://github.com/intility/json-api-toolkit/issues"
+                        );
                 }
-
-                return s_efCoreToListAsync.MakeGenericMethod(type);
             }
-        );
+
+            return s_efCoreToListAsync.MakeGenericMethod(type);
+        });
     }
 
     /// <summary>
@@ -248,20 +233,15 @@ internal static class ReflectionMethodCache
     /// </summary>
     internal static PropertyInfo GetTaskResultProperty(Type projectionType)
     {
-        return s_taskResultProperties.GetOrAdd(
-            projectionType,
-            type =>
-            {
-                var taskListType = typeof(Task<>).MakeGenericType(
-                    typeof(List<>).MakeGenericType(type)
+        return s_taskResultProperties.GetOrAdd(projectionType, type =>
+        {
+            var taskListType = typeof(Task<>).MakeGenericType(typeof(List<>).MakeGenericType(type));
+            return taskListType.GetProperty("Result")
+                ?? throw new InvalidOperationException(
+                    $"Could not access Result property on Task<List<{type.Name}>>. "
+                        + "This is unexpected and may indicate a runtime compatibility issue."
                 );
-                return taskListType.GetProperty("Result")
-                    ?? throw new InvalidOperationException(
-                        $"Could not access Result property on Task<List<{type.Name}>>. "
-                            + "This is unexpected and may indicate a runtime compatibility issue."
-                    );
-            }
-        );
+        });
     }
 
     /// <summary>
@@ -317,8 +297,7 @@ internal static class ReflectionMethodCache
                     }
 
                     // Fallback: if only one overload was found, use it for both
-                    s_thenIncludeCollection ??=
-                        s_thenIncludeReference
+                    s_thenIncludeCollection ??= s_thenIncludeReference
                         ?? throw new InvalidOperationException(
                             "Could not find EntityFrameworkQueryableExtensions.ThenInclude method. "
                                 + "Ensure Microsoft.EntityFrameworkCore is properly referenced. "

@@ -30,15 +30,12 @@ public static class EntityMapper
     /// </summary>
     public static PropertyInfo? GetIdProperty(Type type)
     {
-        return s_idPropertyCache.GetOrAdd(
-            type,
-            t =>
-            {
-                return t.GetProperty("Id")
-                    ?? t.GetProperty($"{t.Name}Id")
-                    ?? t.GetProperties().FirstOrDefault(p => p.Name.EndsWith("Id"));
-            }
-        );
+        return s_idPropertyCache.GetOrAdd(type, t =>
+        {
+            return t.GetProperty("Id")
+                ?? t.GetProperty($"{t.Name}Id")
+                ?? t.GetProperties().FirstOrDefault(p => p.Name.EndsWith("Id"));
+        });
     }
 
     /// <summary>
@@ -47,25 +44,22 @@ public static class EntityMapper
     /// </summary>
     public static List<PropertyInfo> GetAttributeProperties(Type type)
     {
-        return s_attributePropertyCache.GetOrAdd(
-            type,
-            t =>
-            {
-                PropertyInfo? idProperty = GetIdProperty(t);
-                List<PropertyInfo> relationshipProps = GetRelationshipProperties(t);
-                var relationshipNames = relationshipProps.Select(p => p.Name).ToHashSet();
+        return s_attributePropertyCache.GetOrAdd(type, t =>
+        {
+            PropertyInfo? idProperty = GetIdProperty(t);
+            List<PropertyInfo> relationshipProps = GetRelationshipProperties(t);
+            var relationshipNames = relationshipProps.Select(p => p.Name).ToHashSet();
 
-                return t.GetProperties()
-                    .Where(p =>
-                        p != idProperty // Exclude only the primary ID
-                        && !relationshipNames.Contains(p.Name) // Exclude properties identified as relationships
-                        && p.CanRead
-                        && p.GetMethod?.IsPublic == true
-                        && !HasJsonIgnoreAttribute(p) // Exclude properties marked with [JsonIgnore]
-                    )
-                    .ToList();
-            }
-        );
+            return t.GetProperties()
+                .Where(p =>
+                    p != idProperty // Exclude only the primary ID
+                    && !relationshipNames.Contains(p.Name) // Exclude properties identified as relationships
+                    && p.CanRead
+                    && p.GetMethod?.IsPublic == true
+                    && !HasJsonIgnoreAttribute(p) // Exclude properties marked with [JsonIgnore]
+                )
+                .ToList();
+        });
     }
 
     /// <summary>
@@ -75,20 +69,17 @@ public static class EntityMapper
     /// </summary>
     public static List<PropertyInfo> GetRelationshipProperties(Type type)
     {
-        return s_relationshipPropertyCache.GetOrAdd(
-            type,
-            t =>
-            {
-                return t.GetProperties()
-                    .Where(p =>
-                        p.CanRead
-                        && p.GetMethod?.IsPublic == true
-                        && !HasJsonIgnoreAttribute(p)
-                        && (IsCollectionRelationship(p) || IsSingleObjectRelationship(p))
-                    )
-                    .ToList();
-            }
-        );
+        return s_relationshipPropertyCache.GetOrAdd(type, t =>
+        {
+            return t.GetProperties()
+                .Where(p =>
+                    p.CanRead
+                    && p.GetMethod?.IsPublic == true
+                    && !HasJsonIgnoreAttribute(p)
+                    && (IsCollectionRelationship(p) || IsSingleObjectRelationship(p))
+                )
+                .ToList();
+        });
     }
 
     private static bool IsCollectionRelationship(PropertyInfo p) =>

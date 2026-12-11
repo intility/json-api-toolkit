@@ -23,8 +23,7 @@ internal static class ProjectionExpressionBuilder
         MemberBinding[] bindings = sourceProperties
             .Select(sourceProp =>
             {
-                PropertyInfo projProp =
-                    projectionType.GetProperty(sourceProp.Name)
+                PropertyInfo projProp = projectionType.GetProperty(sourceProp.Name)
                     ?? throw new InvalidOperationException(
                         $"Projection type '{projectionType.Name}' is missing property '{sourceProp.Name}'. "
                             + "This indicates a bug in DynamicTypeBuilder — the generated type should have all requested properties."

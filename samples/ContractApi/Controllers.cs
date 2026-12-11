@@ -59,8 +59,8 @@ public class ArticlesController(ContractDbContext db) : JsonApiController
     [HttpPatch("{id:int}")]
     public async Task<IActionResult> UpdateAsync(int id, UpdateArticleDto dto)
     {
-        var article =
-            await db.Articles.FindAsync(id) ?? throw JsonApiErrors.NotFound(ResourceType, id);
+        var article = await db.Articles.FindAsync(id)
+            ?? throw JsonApiErrors.NotFound(ResourceType, id);
 
         if (dto.Title != null)
             article.Title = dto.Title;
@@ -78,8 +78,8 @@ public class ArticlesController(ContractDbContext db) : JsonApiController
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> DeleteAsync(int id)
     {
-        var article =
-            await db.Articles.FindAsync(id) ?? throw JsonApiErrors.NotFound(ResourceType, id);
+        var article = await db.Articles.FindAsync(id)
+            ?? throw JsonApiErrors.NotFound(ResourceType, id);
 
         db.Articles.Remove(article);
         await db.SaveChangesAsync();

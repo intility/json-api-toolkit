@@ -38,11 +38,11 @@ public sealed class FilterExpressionComposer(
     internal const int MaxRecursionDepth = 5;
 
     private readonly ILogger? _logger = logger;
-    private readonly Func<Type, string, PropertyInfo?> _resolveProperty =
-        propertyResolver ?? QueryHelpers.GetPropertyByJsonName;
+    private readonly Func<Type, string, PropertyInfo?> _resolveProperty = propertyResolver
+        ?? QueryHelpers.GetPropertyByJsonName;
     private readonly bool _strictValidation = strictValidation;
-    private readonly IReadOnlySet<string> _allowedCustomFilterKeys =
-        allowedCustomFilterKeys ?? new HashSet<string>();
+    private readonly IReadOnlySet<string> _allowedCustomFilterKeys = allowedCustomFilterKeys
+        ?? new HashSet<string>();
 
     /// <summary>
     /// Composes a predicate for <typeparamref name="T"/>, or null when the group
@@ -601,8 +601,7 @@ public sealed class FilterExpressionComposer(
         foreach (object? item in convertedValues)
             typedList.Add(item);
 
-        MethodInfo containsMethod =
-            listType.GetMethod("Contains", [listElementType])
+        MethodInfo containsMethod = listType.GetMethod("Contains", [listElementType])
             ?? throw new InvalidOperationException("Cannot find 'Contains' method on list type.");
 
         if (property.Type != listElementType)

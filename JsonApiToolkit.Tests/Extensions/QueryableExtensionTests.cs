@@ -532,9 +532,8 @@ public class QueryableExtensionsTests
         var result = query.ApplyFilters(filterGroup).ToList();
 
         Assert.Equal(4, result.Count);
-        Assert.All(
-            result,
-            e => Assert.True(e.Status == TestStatus.Published || e.Status == TestStatus.Draft)
+        Assert.All(result, e =>
+            Assert.True(e.Status == TestStatus.Published || e.Status == TestStatus.Draft)
         );
         Assert.DoesNotContain(result, e => e.Status == TestStatus.Archived);
     }

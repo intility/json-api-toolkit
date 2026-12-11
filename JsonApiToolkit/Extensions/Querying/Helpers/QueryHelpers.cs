@@ -20,36 +20,33 @@ public static class QueryHelpers
     /// </summary>
     public static PropertyInfo? GetPropertyByJsonName(Type entityType, string jsonPropertyName)
     {
-        return s_propertyCache.GetOrAdd(
-            (entityType, jsonPropertyName),
-            key =>
-            {
-                var (type, name) = key;
+        return s_propertyCache.GetOrAdd((entityType, jsonPropertyName), key =>
+        {
+            var (type, name) = key;
 
-                PropertyInfo? property = type.GetProperty(name);
-                if (property != null)
-                    return property;
+            PropertyInfo? property = type.GetProperty(name);
+            if (property != null)
+                return property;
 
-                string pascalCase = name.ToPascalCase();
-                property = type.GetProperty(pascalCase);
-                if (property != null)
-                    return property;
+            string pascalCase = name.ToPascalCase();
+            property = type.GetProperty(pascalCase);
+            if (property != null)
+                return property;
 
-                // Check for [JsonPropertyName] attribute
-                property = type.GetProperties()
-                    .FirstOrDefault(p =>
-                        p.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name == name
-                    );
-                if (property != null)
-                    return property;
+            // Check for [JsonPropertyName] attribute
+            property = type.GetProperties()
+                .FirstOrDefault(p =>
+                    p.GetCustomAttribute<JsonPropertyNameAttribute>()?.Name == name
+                );
+            if (property != null)
+                return property;
 
-                // Fallback: case-insensitive search
-                return type.GetProperties()
-                    .FirstOrDefault(p =>
-                        string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)
-                    );
-            }
-        );
+            // Fallback: case-insensitive search
+            return type.GetProperties()
+                .FirstOrDefault(p =>
+                    string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase)
+                );
+        });
     }
 
     /// <summary>

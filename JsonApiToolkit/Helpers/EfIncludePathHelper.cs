@@ -25,9 +25,8 @@ public static class EfIncludePathHelper
         return includePaths
             .Where(p => !string.IsNullOrWhiteSpace(p))
             .Select(path =>
-                s_includePathCache.GetOrAdd(
-                    (type, path),
-                    key => MapSinglePath(key.Item1, key.Item2)
+                s_includePathCache.GetOrAdd((type, path), key =>
+                    MapSinglePath(key.Item1, key.Item2)
                 )
             )
             .ToList();

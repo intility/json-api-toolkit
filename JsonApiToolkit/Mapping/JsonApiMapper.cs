@@ -32,8 +32,7 @@ public static class JsonApiMapper
         Type type = entity.GetType();
 
         PropertyInfo? idProperty = EntityMapper.GetIdProperty(type);
-        var idValue =
-            (idProperty?.GetValue(entity))
+        var idValue = (idProperty?.GetValue(entity))
             ?? throw new InvalidOperationException("Entity Id cannot be null");
         string id = idValue.ToString()!;
 

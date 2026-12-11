@@ -238,9 +238,8 @@ public class IncludeFilterParserTests
         Assert.Equal("comments", includeFilters[0].RelationshipPath);
         Assert.Equal(LogicalOperator.Or, includeFilters[0].FilterGroup.LogicalOperator);
         Assert.Equal(2, includeFilters[0].FilterGroup.Filters.Count);
-        Assert.All(
-            includeFilters[0].FilterGroup.Filters,
-            f => Assert.Equal("companyCode", f.Field)
+        Assert.All(includeFilters[0].FilterGroup.Filters, f =>
+            Assert.Equal("companyCode", f.Field)
         );
     }
 
