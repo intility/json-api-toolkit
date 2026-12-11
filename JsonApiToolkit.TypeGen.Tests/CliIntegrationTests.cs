@@ -26,9 +26,11 @@ public class CliIntegrationTests
             Assert.Contains("export interface Author", generated);
             Assert.Contains("export interface Comment", generated);
             Assert.Contains(
-                "Article: { type: \"articles\", relationships: [\"author\", \"comments\"] }",
+                "export const Article: JsonApiResourceDescriptor<Article> = {",
                 generated
             );
+            Assert.Contains("  toOne: [\"author\"],", generated);
+            Assert.Contains("  toMany: [\"comments\"],", generated);
 
             // --check passes right after generation...
             Assert.Equal(
@@ -46,6 +48,62 @@ public class CliIntegrationTests
         finally
         {
             File.Delete(outPath);
+        }
+    }
+
+    [Fact]
+    public void Run_prints_usage_and_exits_zero_for_help()
+    {
+        foreach (string flag in new[] { "--help", "-h" })
+        {
+            (int exit, string output) = CaptureOutput(() => TypeGenCli.Run([flag]));
+            Assert.Equal(0, exit);
+            Assert.StartsWith("Usage: jsonapi-typegen", output);
+        }
+    }
+
+    [Fact]
+    public void Run_emits_the_client_import_specifier()
+    {
+        var contractApiDll = typeof(ContractApi.Author).Assembly.Location;
+        var outPath = Path.Join(Path.GetTempPath(), $"cli-test-{Guid.NewGuid():N}.ts");
+
+        try
+        {
+            int exit = TypeGenCli.Run([
+                "--assembly",
+                contractApiDll,
+                "--out",
+                outPath,
+                "--client-import",
+                "@scope/custom-client",
+            ]);
+            Assert.Equal(0, exit);
+
+            var generated = File.ReadAllText(outPath);
+            Assert.Contains(
+                "import type { JsonApiResourceDescriptor } from \"@scope/custom-client\";",
+                generated
+            );
+        }
+        finally
+        {
+            File.Delete(outPath);
+        }
+    }
+
+    private static (int Exit, string Output) CaptureOutput(Func<int> run)
+    {
+        var original = Console.Out;
+        using var writer = new StringWriter();
+        Console.SetOut(writer);
+        try
+        {
+            return (run(), writer.ToString());
+        }
+        finally
+        {
+            Console.SetOut(original);
         }
     }
 }
