@@ -1,0 +1,58 @@
+name: Stale
+
+on:
+  schedule:
+    - cron: "0 6 * * 1" # Mondays at 06:00 UTC
+  workflow_dispatch:
+
+permissions:
+  issues: write
+  pull-requests: write
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  stale:
+    name: Mark and close stale issues and PRs
+    runs-on: ubuntu-latest
+    steps:
+      - name: Label issues with a parent or sub-issues as tracked
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh api graphql --paginate \
+            -f query='query($owner:String!,$repo:String!,$endCursor:String){repository(owner:$owner,name:$repo){issues(first:100,states:OPEN,after:$endCursor){pageInfo{hasNextPage endCursor}nodes{number parent{number} subIssuesSummary{total}}}}}' \
+            -f owner="${GITHUB_REPOSITORY%%/*}" \
+            -f repo="${GITHUB_REPOSITORY##*/}" \
+          | jq -r '.data.repository.issues.nodes[] | select(.parent != null or .subIssuesSummary.total > 0) | .number' \
+          | xargs -r -I {} gh api "repos/$GH_REPO/issues/{}/labels" -f "labels[]=tracked" --silent
+
+      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93 # v10
+        with:
+          stale-issue-label: "stale"
+          stale-pr-label: "stale"
+          exempt-issue-labels: "pinned,security,discussion,blocked,tracked"
+          exempt-pr-labels: "pinned,security,blocked"
+          days-before-issue-stale: 60
+          days-before-issue-close: 14
+          days-before-pr-stale: 30
+          days-before-pr-close: 7
+          stale-issue-message: >
+            This issue has been automatically marked as stale due to inactivity for 60 days.
+            It will be closed in 14 days unless there is new activity.
+            If this issue is still relevant, please leave a comment or remove the `stale` label.
+            If you want to keep this from being marked stale again, add the "tracked" label.
+          close-issue-message: >
+            This issue has been automatically closed due to inactivity.
+            Feel free to reopen it if it becomes relevant again.
+          stale-pr-message: >
+            This pull request has been automatically marked as stale due to inactivity for 30 days.
+            It will be closed in 7 days unless there is new activity.
+            If you want to keep this from being marked stale again, add the "tracked" label.
+          close-pr-message: >
+            This pull request has been automatically closed due to inactivity.
+            Feel free to reopen it if you'd like to continue working on it.
+          operations-per-run: 100

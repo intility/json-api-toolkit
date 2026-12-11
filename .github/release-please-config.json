@@ -5,16 +5,18 @@
       "release-type": "simple",
       "package-name": "Intility.JsonApiToolkit",
       "include-component-in-tag": false,
+      "include-commit-authors": true,
       "changelog-sections": [
         { "type": "feat", "section": "Features" },
         { "type": "fix", "section": "Bug Fixes" },
         { "type": "perf", "section": "Performance Improvements" },
+        { "type": "revert", "section": "Reverts" },
         { "type": "refactor", "section": "Code Refactoring" },
         { "type": "docs", "section": "Documentation" },
+        { "type": "style", "section": "Styles" },
         { "type": "build", "section": "Build System" },
         { "type": "ci", "section": "CI" },
-        { "type": "style", "section": "Styles" },
-        { "type": "test", "section": "Tests" },
+        { "type": "test", "section": "Tests", "hidden": true },
         { "type": "chore", "section": "Miscellaneous", "hidden": true }
       ],
       "extra-files": [

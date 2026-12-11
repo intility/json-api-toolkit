@@ -1,4 +1,4 @@
-name: 🐛 Bug Report
+name: Bug report
 description: File a bug report.
 labels: ['bug']
 type: Bug
@@ -8,7 +8,8 @@ body:
     id: what-happened
     attributes:
       label: What happened?
-      description: What did you observe, and what did you expect instead?
+      description: Also tell us what you expected to happen.
+      placeholder: A bug happened...
     validations:
       required: true
   - type: textarea

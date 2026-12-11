@@ -15,11 +15,19 @@ Examples:
 
 ## Summary
 
-<!-- What does this PR do and why? A few sentences is enough. -->
+<!--
+What changed, and why if it is not obvious. Keep it short.
+Write it so a reader understands the change without reading the code.
+Do not list files or functions unless it is necessary.
+-->
 
 ## How to test
 
-<!-- Steps to verify the change. For UI changes, add a screenshot. -->
+<!--
+Optional. Delete this section if CI already covers the change.
+Keep the steps short, and only list what a reviewer must check by hand.
+For UI changes, add screenshots.
+-->
 
 ---
 

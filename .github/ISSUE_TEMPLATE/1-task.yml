@@ -1,0 +1,13 @@
+name: Task
+description: File a task.
+type: Task
+projects: ['intility/56']
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: What needs to be done?
+      description: Describe the task.
+      placeholder: We need to...
+    validations:
+      required: true

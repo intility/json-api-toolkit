@@ -1,50 +1,21 @@
 version: 2
 
 updates:
-  # NuGet packages
-  - package-ecosystem: "nuget"
-    directory: "/"
-    schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "06:00"
-    open-pull-requests-limit: 10
-    cooldown:
-      default-days: 7
-      semver-major-days: 14
-      semver-minor-days: 7
-      semver-patch-days: 3
-    labels:
-      - "dependencies"
-      - "nuget"
-    commit-message:
-      prefix: "build"
-      prefix-development: "chore"
-      include: "scope"
-    groups:
-      backend:
-        patterns:
-          - "*"
-        update-types:
-          - "minor"
-          - "patch"
-
-  # GitHub Actions dependencies
   - package-ecosystem: "github-actions"
-    directory: "/"
+    directories:
+      - "/"
     schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "06:00"
-    open-pull-requests-limit: 10
+      interval: "cron"
+      cronjob: "0 6 * * MON#1"
+      timezone: "Europe/Oslo"
     cooldown:
-      default-days: 7
+      default-days: 5
+    open-pull-requests-limit: 10
     labels:
       - "dependencies"
       - "github-actions"
     commit-message:
       prefix: "ci"
-      prefix-development: "ci"
       include: "scope"
     groups:
       github-actions:
@@ -54,28 +25,74 @@ updates:
           - "minor"
           - "patch"
 
-  # Docs (pip)
-  - package-ecosystem: "pip"
-    directory: "/docs"
+  - package-ecosystem: "nuget"
+    directories:
+      - "/"
     schedule:
-      interval: "weekly"
-      day: "monday"
-      time: "06:00"
-    open-pull-requests-limit: 10
+      interval: "cron"
+      cronjob: "0 6 * * MON#1"
+      timezone: "Europe/Oslo"
     cooldown:
-      default-days: 7
-      semver-major-days: 14
-      semver-minor-days: 7
-      semver-patch-days: 3
+      default-days: 5
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "nuget"
+    commit-message:
+      prefix: "build"
+      include: "scope"
+    groups:
+      nuget:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "dotnet-sdk"
+    directories:
+      - "/"
+    schedule:
+      interval: "cron"
+      cronjob: "0 6 * * WED#1"
+      timezone: "Europe/Oslo"
+    cooldown:
+      default-days: 5
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "dotnet-sdk"
+    commit-message:
+      prefix: "build"
+      include: "scope"
+    groups:
+      dotnet-sdk:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
+  - package-ecosystem: "pip"
+    directories:
+      - "/docs"
+      - "/site"
+    schedule:
+      interval: "cron"
+      cronjob: "0 6 * * MON#1"
+      timezone: "Europe/Oslo"
+    cooldown:
+      default-days: 5
+    open-pull-requests-limit: 10
     labels:
       - "dependencies"
       - "pip"
     commit-message:
       prefix: "build"
-      prefix-development: "chore"
+      prefix-development: "build"
       include: "scope"
     groups:
-      docs:
+      pip:
         patterns:
           - "*"
         update-types:

@@ -1,0 +1,117 @@
+name: Submit NuGet dependencies
+
+# Submits every NuGet package, transitive packages included, to the GitHub dependency
+# graph, because Dependabot only raises alerts for packages in the graph. GitHub only
+# reads the direct references in project files, so this workflow restores first and
+# submits the packages that the restore resolved.
+# Copied from intility/reusable-dotnet (private), simplified for a local copy.
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+jobs:
+  # Restore runs MSBuild code from the repo and from packages, and setup-dotnet writes the feed
+  # token in clear text to nuget.config. So this job gets read-only permissions, and only the
+  # submit job, which runs no repo code, gets contents: write.
+  restore:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read # Used to check out the repo
+    outputs:
+      artifact: ${{ steps.artifact.outputs.name }}
+      failed: ${{ steps.restore.outputs.failed }}
+    steps:
+      # persist-credentials: false keeps GITHUB_TOKEN out of .git/config, so restore code cannot read it there
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Each call needs its own correlator, so the artifact is named after it.
+      # Artifact names cannot contain a slash, so other characters become dashes. The run attempt
+      # keeps a re-run from clashing with the artifact of the earlier attempt. This step runs before
+      # the restore, because restore code can change the environment of every later step.
+      - name: Name artifact
+        id: artifact
+        env:
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          echo "name=nuget-assets-nuget-dependency-submission-$RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      # The component-detection scanner reads obj/project.assets.json, and only a restore writes it.
+      # Each project restores on its own, so a project that fails to restore does not stop the others.
+      # git ls-files -z keeps paths with non-ASCII characters unquoted, so dotnet gets the real path.
+      - name: Restore
+        id: restore
+        run: |
+          mapfile -d '' -t projects < <(git ls-files -z -- '*.csproj' '*.fsproj' '*.vbproj')
+          if [ "${#projects[@]}" -eq 0 ]; then
+            echo "::error::No project files found"
+            exit 1
+          fi
+          restored=0
+          for project in "${projects[@]}"; do
+            if dotnet restore "$project"; then
+              restored=$((restored + 1))
+            else
+              echo "::warning file=$project::Restore failed, so some or all packages of $project are missing from the dependency graph"
+            fi
+          done
+          echo "Restored $restored of ${#projects[@]} projects"
+          if [ "$restored" -eq 0 ]; then
+            echo "::error::No project restored, so there is nothing to submit"
+            exit 1
+          fi
+          echo "failed=$((${#projects[@]} - restored))" >> "$GITHUB_OUTPUT"
+
+      # The scanner reads project.assets.json for restored projects and packages.config for legacy ones.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.artifact.outputs.name }}
+          path: |
+            **/project.assets.json
+            **/packages.config
+          if-no-files-found: error
+          retention-days: 1
+
+  submit:
+    needs: restore
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # Used to submit the dependency snapshot
+    steps:
+      # The action names each manifest by its path relative to GITHUB_WORKSPACE, so the
+      # files go back at the repo root and the snapshot paths match the repo
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.restore.outputs.artifact }}
+
+      # The submission action downloads the newest component-detection release on every run, with
+      # no version pin or checksum, so the pinned SHA of the action does not pin the scanner.
+      # fail-on-empty stops a scanner release that finds no packages, but a partial loss still passes.
+      - name: Submit dependencies
+        uses: advanced-security/component-detection-dependency-submission-action@9887d3a4295305f4e7b03a1cfdb2099d44cadf52 # v0.2.1
+        with:
+          filePath: .
+          detectorsCategories: NuGet
+          correlator: nuget-dependency-submission
+          fail-on-empty: "true"
+
+      # The snapshot replaces the previous one, so a project that failed to restore loses its alerts.
+      # The job fails after the submit, so the other projects stay covered and the run still turns red.
+      - name: Fail on restore failures
+        if: ${{ needs.restore.outputs.failed != '0' }}
+        env:
+          FAILED: ${{ needs.restore.outputs.failed }}
+        run: |
+          echo "::error::$FAILED project(s) failed to restore, so their packages are missing from the dependency graph"
+          exit 1
