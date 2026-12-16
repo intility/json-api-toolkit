@@ -82,4 +82,30 @@ public static class SortingHandler
 
         return orderedQuery ?? query;
     }
+
+    /// <summary>
+    /// Returns the sort parameters with the resource id appended as the final sort key.
+    /// A unique last key gives pages a deterministic order when earlier keys have ties,
+    /// and keeps EF Core split queries correlated. Returns [Id] when no sort was requested.
+    /// </summary>
+    public static List<SortParameter> WithIdTieBreaker<T>(List<SortParameter>? sortParameters)
+    {
+        PropertyInfo? idProperty = QueryHelpers.GetPropertyByJsonName(typeof(T), "Id");
+
+        if (idProperty == null)
+            return sortParameters ?? [];
+
+        bool alreadySortsById =
+            sortParameters?.Any(s =>
+                QueryHelpers.GetPropertyByJsonName(typeof(T), s.Field) == idProperty
+            ) == true;
+        if (alreadySortsById)
+            return sortParameters!;
+
+        var withTieBreaker = new List<SortParameter>(sortParameters ?? [])
+        {
+            new() { Field = "Id", IsDescending = false },
+        };
+        return withTieBreaker;
+    }
 }

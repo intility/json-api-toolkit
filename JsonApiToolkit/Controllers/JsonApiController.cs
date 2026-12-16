@@ -216,12 +216,14 @@ public abstract class JsonApiController : ControllerBase
             paginating: parameters.Pagination != null
         );
 
-        if (parameters.Sort?.Count > 0)
-            filteredQuery = filteredQuery.ApplySorting(
-                parameters.Sort,
-                Logger,
-                Options.StrictQueryValidation
-            );
+        // A unique last sort key keeps pages deterministic and split queries correlated.
+        List<SortParameter>? sort =
+            parameters.Pagination != null
+                ? SortingHandler.WithIdTieBreaker<T>(parameters.Sort)
+                : parameters.Sort;
+
+        if (sort?.Count > 0)
+            filteredQuery = filteredQuery.ApplySorting(sort, Logger, Options.StrictQueryValidation);
 
         int totalCount = await filteredQuery.CountAsync().ConfigureAwait(false);
         LogCountResults<T>(parameters, totalCount);
