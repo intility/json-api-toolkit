@@ -33,21 +33,31 @@ jobs:
               - '.github/workflows/contract-tests.yml'
 
   contract:
-    name: Run contract tests
+    name: Run contract tests (${{ matrix.tfm }})
     needs: changes
     if: needs.changes.outputs.contract == 'true'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tfm: [net10.0, net11.0]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json
           cache: true
           cache-dependency-path: |
             **/*.csproj
             **/Directory.Packages.props
+
+      - name: Setup .NET 10 SDK
+        if: matrix.tfm == 'net10.0'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
 
       - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
         with:
@@ -58,14 +68,16 @@ jobs:
           cache-save: false
 
       - name: Build sample API
-        run: dotnet build samples/ContractApi --configuration Release
+        run: dotnet build samples/ContractApi --configuration Release --framework ${{ matrix.tfm }}
 
       - name: Start sample APIs
         run: |
           ASPNETCORE_URLS=http://localhost:5198 \
-            dotnet run --project samples/ContractApi --configuration Release --no-build &
+            dotnet run --project samples/ContractApi --configuration Release \
+              --framework ${{ matrix.tfm }} --no-build &
           JSONAPI_STRICT=true ASPNETCORE_URLS=http://localhost:5199 \
-            dotnet run --project samples/ContractApi --configuration Release --no-build &
+            dotnet run --project samples/ContractApi --configuration Release \
+              --framework ${{ matrix.tfm }} --no-build &
           for url in http://localhost:5198/articles http://localhost:5199/articles; do
             timeout 60 bash -c "until curl -sf -o /dev/null $url; do sleep 1; done"
           done

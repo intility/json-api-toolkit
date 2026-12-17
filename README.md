@@ -8,7 +8,7 @@
 </p>
 <p align="center">
     <a href="https://dotnet.microsoft.com/">
-        <img src="https://img.shields.io/badge/.NET-10.0-blue.svg?logo=dotnet&logoColor=white&label=.NET" alt=".NET version">
+        <img src="https://img.shields.io/badge/.NET-10.0_%7C_11.0-blue.svg?logo=dotnet&logoColor=white&label=.NET" alt=".NET versions">
     </a>
     <a href="https://www.nuget.org/packages/Intility.JsonApiToolkit">
         <img src="https://img.shields.io/nuget/v/Intility.JsonApiToolkit.svg?logo=nuget&logoColor=white&label=NuGet" alt="NuGet">
