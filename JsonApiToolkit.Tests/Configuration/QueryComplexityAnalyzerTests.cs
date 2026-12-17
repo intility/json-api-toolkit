@@ -1,5 +1,3 @@
-#pragma warning disable CS0618
-
 using JsonApiToolkit.Configuration;
 using JsonApiToolkit.Models.Errors;
 using JsonApiToolkit.Models.Querying;
@@ -141,88 +139,6 @@ public class QueryComplexityAnalyzerTests
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // GetMaxDepth tests
-    // ─────────────────────────────────────────────────────────────────────────
-
-    [Fact]
-    public void GetMaxDepth_WithFlatGroup_ReturnsOne()
-    {
-        var group = new FilterGroup { Filters = [new() { Field = "name", Value = "test" }] };
-
-        int depth = QueryComplexityAnalyzer.GetMaxDepth(group);
-
-        Assert.Equal(1, depth);
-    }
-
-    [Fact]
-    public void GetMaxDepth_WithSingleNestedGroup_ReturnsTwo()
-    {
-        var group = new FilterGroup
-        {
-            Groups = [new FilterGroup { Filters = [new() { Field = "name", Value = "test" }] }],
-        };
-
-        int depth = QueryComplexityAnalyzer.GetMaxDepth(group);
-
-        Assert.Equal(2, depth);
-    }
-
-    [Fact]
-    public void GetMaxDepth_WithDeeplyNestedGroups_ReturnsCorrectDepth()
-    {
-        var group = new FilterGroup
-        {
-            Groups =
-            [
-                new FilterGroup
-                {
-                    Groups =
-                    [
-                        new FilterGroup
-                        {
-                            Groups =
-                            [
-                                new FilterGroup
-                                {
-                                    Filters = [new() { Field = "deep", Value = "1" }],
-                                },
-                            ],
-                        },
-                    ],
-                },
-            ],
-        };
-
-        int depth = QueryComplexityAnalyzer.GetMaxDepth(group);
-
-        Assert.Equal(4, depth);
-    }
-
-    [Fact]
-    public void GetMaxDepth_WithUnevenNesting_ReturnsMaxDepth()
-    {
-        // One branch is 2 deep, another is 3 deep
-        var group = new FilterGroup
-        {
-            Groups =
-            [
-                new FilterGroup { Filters = [new() { Field = "shallow", Value = "1" }] },
-                new FilterGroup
-                {
-                    Groups =
-                    [
-                        new FilterGroup { Filters = [new() { Field = "deeper", Value = "2" }] },
-                    ],
-                },
-            ],
-        };
-
-        int depth = QueryComplexityAnalyzer.GetMaxDepth(group);
-
-        Assert.Equal(3, depth);
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
     // Validate - MaxFilters tests
     // ─────────────────────────────────────────────────────────────────────────
 
@@ -319,39 +235,6 @@ public class QueryComplexityAnalyzerTests
         Assert.Contains("3 filter groups", exception.Message);
         Assert.Contains("maximum allowed is 2", exception.Message);
         Assert.Contains("JsonApiOptions.MaxFilterGroups", exception.Message);
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // Validate - MaxFilterDepth tests
-    // ─────────────────────────────────────────────────────────────────────────
-
-    [Fact]
-    public void Validate_WithDepthExceedingLimit_ThrowsBadRequest()
-    {
-        var options = new JsonApiOptions { MaxFilterDepth = 2 };
-        var parameters = new QueryParameters
-        {
-            Filter = new FilterGroup
-            {
-                Groups =
-                [
-                    new FilterGroup
-                    {
-                        Groups =
-                        [
-                            new FilterGroup { Filters = [new() { Field = "deep", Value = "1" }] },
-                        ],
-                    },
-                ],
-            },
-        };
-
-        var exception = Assert.Throws<JsonApiBadRequestException>(() =>
-            QueryComplexityAnalyzer.Validate(parameters, options)
-        );
-
-        Assert.Contains("nesting depth", exception.Message);
-        Assert.Contains("JsonApiOptions.MaxFilterDepth", exception.Message);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -514,7 +397,6 @@ public class QueryComplexityAnalyzerTests
 
         Assert.Equal(50, options.MaxFilters);
         Assert.Equal(10, options.MaxFilterGroups);
-        Assert.Equal(3, options.MaxFilterDepth);
         Assert.Equal(1000, options.MaxFilterValueLength);
         Assert.Equal(3, options.MaxIncludeDepth);
         Assert.Equal(100, options.MaxPageSize);
