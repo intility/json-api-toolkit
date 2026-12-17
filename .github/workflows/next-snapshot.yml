@@ -68,15 +68,20 @@ jobs:
         run: dotnet test --configuration Release --verbosity normal --no-restore
 
       - name: Pack JsonApiToolkit
+        id: pack-toolkit
         if: needs.changes.outputs.toolkit == 'true'
         run: |
           BASE=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' JsonApiToolkit/JsonApiToolkit.csproj)
           IFS='.' read -r MAJOR MINOR PATCH <<< "$BASE"
+          SNAPSHOT="$MAJOR.$MINOR.$((PATCH + 1))-next.${{ github.run_number }}"
+          echo "version=$SNAPSHOT" >> "$GITHUB_OUTPUT"
           dotnet pack JsonApiToolkit/JsonApiToolkit.csproj -c Release --no-restore \
-            -p:Version="$MAJOR.$MINOR.$((PATCH + 1))-next.${{ github.run_number }}"
+            -p:Version="$SNAPSHOT"
 
       - name: Pack JsonApiToolkit.TypeGen
         if: needs.changes.outputs.typegen == 'true'
+        env:
+          TOOLKIT_VERSION: ${{ steps.pack-toolkit.outputs.version }}
         run: |
           BASE=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' JsonApiToolkit.TypeGen/JsonApiToolkit.TypeGen.csproj)
           IFS='.' read -r MAJOR MINOR PATCH <<< "$BASE"
@@ -86,6 +91,12 @@ jobs:
           # ProjectReference, putting a never-published version in the nuspec
           # dependency range.
           sed -i "s:<Version>$BASE</Version>:<Version>$SNAPSHOT</Version>:" JsonApiToolkit.TypeGen/JsonApiToolkit.TypeGen.csproj
+          # NuGet reads the dependency version from the referenced project's
+          # Version. Pin it to the same-run toolkit snapshot when available.
+          if [ -n "$TOOLKIT_VERSION" ]; then
+            TOOLKIT_BASE=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' JsonApiToolkit/JsonApiToolkit.csproj)
+            sed -i "s:<Version>$TOOLKIT_BASE</Version>:<Version>$TOOLKIT_VERSION</Version>:" JsonApiToolkit/JsonApiToolkit.csproj
+          fi
           dotnet pack JsonApiToolkit.TypeGen/JsonApiToolkit.TypeGen.csproj -c Release --no-restore
 
       - name: NuGet login
