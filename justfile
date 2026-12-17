@@ -24,7 +24,7 @@ tools:
 # Restore NuGet packages
 [group('setup')]
 restore:
-    dotnet restore --locked-mode
+    dotnet restore
 
 # Install lefthook git hooks
 [group('setup')]

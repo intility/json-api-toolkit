@@ -47,7 +47,9 @@ jobs:
         with:
           global-json-file: global.json
           cache: true
-          cache-dependency-path: '**/packages.lock.json'
+          cache-dependency-path: |
+            **/*.csproj
+            **/Directory.Packages.props
 
       # The component-detection scanner reads obj/project.assets.json, and only a restore writes it.
       # Each project restores on its own, so a project that fails to restore does not stop the others.

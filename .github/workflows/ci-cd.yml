@@ -51,10 +51,12 @@ jobs:
         with:
           dotnet-version: 10.0.x
           cache: true
-          cache-dependency-path: '**/packages.lock.json'
+          cache-dependency-path: |
+            **/*.csproj
+            **/Directory.Packages.props
 
       - name: Restore
-        run: dotnet restore --locked-mode
+        run: dotnet restore
 
       - name: Check formatting
         run: |
@@ -100,10 +102,12 @@ jobs:
         with:
           dotnet-version: 10.0.x
           cache: true
-          cache-dependency-path: '**/packages.lock.json'
+          cache-dependency-path: |
+            **/*.csproj
+            **/Directory.Packages.props
 
       - name: Restore
-        run: dotnet restore --locked-mode
+        run: dotnet restore
 
       - name: Build and Pack JsonApiToolkit
         if: ${{ !startsWith(github.event.release.tag_name, 'typegen-') }}
