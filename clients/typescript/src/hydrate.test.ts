@@ -154,4 +154,18 @@ describe("hydrateResponse", () => {
     expect(data.friend?.name).toEqual("Alice");
     expect(data.friend?.friend).toEqual(null);
   });
+
+  it("ignores a __proto__ included type without polluting prototypes", () => {
+    const { data } = hydrateResponse<User>({
+      data: {
+        id: "1",
+        type: "users",
+        attributes: { name: "Zed" },
+        relationships: { friend: { data: { id: "polluted", type: "__proto__" } } },
+      },
+      included: [{ id: "polluted", type: "__proto__", attributes: { name: "Mallory" } }],
+    });
+    expect(data.friend?.name).toEqual("Mallory");
+    expect(({} as Record<string, unknown>).polluted).toEqual(undefined);
+  });
 });

@@ -105,10 +105,16 @@ async function readBody(res: Response): Promise<unknown> {
  *
  * Any non-2xx response throws {@link JsonApiRequestError}.
  */
+function trimTrailingSlashes(value: string): string {
+  let end = value.length;
+  while (end > 0 && value[end - 1] === "/") end--;
+  return value.slice(0, end);
+}
+
 export function createJsonApiClient(options: JsonApiClientOptions): JsonApiClient {
   const fetchImpl = options.fetch ?? fetch;
-  const baseUrl = options.baseUrl.replace(/\/+$/, "");
-  const descriptors: JsonApiResourceDescriptors = {};
+  const baseUrl = trimTrailingSlashes(options.baseUrl);
+  const descriptors: JsonApiResourceDescriptors = Object.create(null);
   for (const d of options.resources ?? []) descriptors[d.type] = d;
 
   async function send(
@@ -146,10 +152,9 @@ export function createJsonApiClient(options: JsonApiClientOptions): JsonApiClien
       path?: string,
     ): JsonApiResourceHandle<T> {
       if (typeof source !== "string") descriptors[source.type] = source;
-      const cleanPath = (path ?? (typeof source === "string" ? source : source.type)).replace(
-        /^\/+|\/+$/g,
-        "",
-      );
+      const rawPath = path ?? (typeof source === "string" ? source : source.type);
+      const start = rawPath.search(/[^/]/);
+      const cleanPath = start === -1 ? "" : trimTrailingSlashes(rawPath.slice(start));
       return {
         path: cleanPath,
         params: queryString,
