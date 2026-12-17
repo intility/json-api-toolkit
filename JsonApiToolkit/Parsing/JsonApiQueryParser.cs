@@ -134,7 +134,7 @@ public static class JsonApiQueryParser
                 continue;
             }
 
-            if (key.Contains(JsonApiFilterParser.s_separator[0]))
+            if (key.Contains("]["))
             {
                 JsonApiFilterParser.ParseComplexFilter(
                     key,

@@ -13,7 +13,7 @@ public static class JsonApiFilterParser
     /// <summary>
     /// Separator used for parsing filter syntax.
     /// </summary>
-    public static readonly string[] s_separator = ["]["];
+    private const string Separator = "][";
 
     /// <summary>
     /// Minimum length for a valid filter key: "filter[x]" = 9 characters.
@@ -192,7 +192,7 @@ public static class JsonApiFilterParser
                 }
 
                 string restOfKey = item.Key[itemPrefix.Length..];
-                string[] parts = restOfKey.Split(s_separator, StringSplitOptions.None);
+                string[] parts = restOfKey.Split(Separator, StringSplitOptions.None);
 
                 var condition = new FilterParameter();
 
