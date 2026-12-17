@@ -5,7 +5,7 @@ import type {
   JsonApiResource,
   JsonApiResourceDescriptors,
   JsonApiSingleResponse,
-} from './types/jsonapi.ts';
+} from "./types/jsonapi.ts";
 
 type IncludedMap = Record<string, Record<string, JsonApiResource>>;
 
@@ -18,14 +18,12 @@ function buildIncludedMap(included: JsonApiResource[] = []): IncludedMap {
 }
 
 /**
- * Flattens one resource: `{ id, ...attributes, ...relationships }`.
- * Relationships resolve from `included`; a linked resource that is not
- * included resolves to `null` (to-one) or is dropped (to-many). A cycle
- * back to a resource already on the current path resolves to `null`.
+ * Flattens one resource: `{ id, ...attributes, ...relationships }`. Relationships resolve from
+ * `included`; a linked resource that is not included resolves to `null` (to-one) or is dropped
+ * (to-many). A cycle back to a resource already on the current path resolves to `null`.
  *
- * With a descriptor for the resource's wire type, what the wire omits is
- * filled in: null-stripped attributes as `null`, un-included relationships
- * as `null` (to-one) or `[]` (to-many).
+ * With a descriptor for the resource's wire type, what the wire omits is filled in: null-stripped
+ * attributes as `null`, un-included relationships as `null` (to-one) or `[]` (to-many).
  */
 function hydrateOne<T>(
   resource: JsonApiResource,
@@ -50,8 +48,8 @@ function hydrateOne<T>(
     out[name] = Array.isArray(rel.data)
       ? rel.data.map(resolve).filter((r) => r !== null)
       : rel.data
-      ? resolve(rel.data)
-      : null;
+        ? resolve(rel.data)
+        : null;
   }
 
   const descriptor = descriptors[resource.type];
@@ -67,8 +65,8 @@ function hydrateOne<T>(
 }
 
 /**
- * Hydrates a JSON:API document into plain objects. Lists return
- * `{ data, pagination }`; single resources return `{ data }`.
+ * Hydrates a JSON:API document into plain objects. Lists return `{ data, pagination }`; single
+ * resources return `{ data }`.
  *
  * Runtime validation is out of scope: the caller's `T` is trusted.
  */
@@ -88,9 +86,7 @@ export function hydrateResponse<T>(
   const map = buildIncludedMap(response.included);
   if (Array.isArray(response.data)) {
     return {
-      data: response.data.map((res) =>
-        hydrateOne<T>(res, map, descriptors, new Set())
-      ),
+      data: response.data.map((res) => hydrateOne<T>(res, map, descriptors, new Set())),
       pagination: response.meta?.pagination,
     };
   }

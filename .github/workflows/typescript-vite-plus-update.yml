@@ -1,0 +1,100 @@
+name: TypeScript Vite+ Update
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+concurrency:
+  group: typescript-vite-plus-update
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: clients/typescript
+    steps:
+      - name: Create app token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        id: app-token
+        with:
+          client-id: ${{ vars.RELEASE_BOT_APP_ID }}
+          private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+
+      # Newest stable vite-plus published more than one day ago, mirroring
+      # pnpm's default minimumReleaseAge.
+      - name: Resolve age-eligible vite-plus version
+        id: resolve
+        run: |
+          version=$(node -e '
+            const { execSync } = require("node:child_process");
+            const time = JSON.parse(execSync("npm view vite-plus time --json"));
+            const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+            const eligible = Object.entries(time)
+              .filter(([v]) => /^\d+\.\d+\.\d+$/.test(v))
+              .filter(([, ts]) => new Date(ts) <= cutoff)
+              .map(([v]) => v);
+            if (eligible.length === 0) process.exit(1);
+            eligible.sort((a, b) => {
+              const pa = a.split(".").map(Number);
+              const pb = b.split(".").map(Number);
+              return (pb[0] - pa[0]) || (pb[1] - pa[1]) || (pb[2] - pa[2]);
+            });
+            console.log(eligible[0]);
+          ')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "old=$(sed -n 's/^  vite-plus: //p' pnpm-workspace.yaml)" >> "$GITHUB_OUTPUT"
+
+      # Age-eligible vp, not the project's pin: this bot is what bumps the pin.
+      # cache-toolchain is skipped: it needs an exact version.
+      - name: Set up Vite+
+        uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
+        with:
+          version: ${{ steps.resolve.outputs.version }}
+          working-directory: clients/typescript
+          node-version-file: .node-version
+          cache: true
+
+      - name: Migrate to the installed Vite+ version
+        run: vp migrate --no-interactive --no-hooks --no-agent --no-editor
+
+      - name: Check
+        run: vp check --deny-warnings
+
+      - name: Test
+        run: vp test src/
+
+      - name: Build
+        run: vp pack
+
+      - name: Open PR if the TypeScript client changed
+        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1 # v8.1.3
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          branch: chore/vite-plus-update
+          commit-message: "chore(typescript): upgrade vite-plus"
+          title: "chore(typescript): upgrade vite-plus"
+          body: |
+            Automated vite-plus upgrade for `clients/typescript`, run by the `TypeScript Vite+ Update` workflow.
+            Check, test and build already ran in that workflow.
+            Review the catalog change in `pnpm-workspace.yaml` (`vite-plus` plus the `vite` alias to `@voidzero-dev/vite-plus-core`), the lockfile diff, and any new tsrs diagnostics, then merge.
+
+            Release notes:
+            https://github.com/voidzero-dev/vite-plus/releases/tag/v${{ steps.resolve.outputs.version }}
+            Changes since the previous pin:
+            https://github.com/voidzero-dev/vite-plus/compare/v${{ steps.resolve.outputs.old }}...v${{ steps.resolve.outputs.version }}
+
+            Read them for features worth adopting.
+            If one fits this client, file an issue instead of expanding this PR.
+          add-paths: clients/typescript/**
+          delete-branch: true

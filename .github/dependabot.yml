@@ -73,6 +73,35 @@ updates:
           - "minor"
           - "patch"
 
+  - package-ecosystem: "npm"
+    directories:
+      - "/clients/typescript"
+    schedule:
+      interval: "cron"
+      cronjob: "0 6 * * MON#1"
+      timezone: "Europe/Oslo"
+    cooldown:
+      default-days: 5
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "npm"
+    commit-message:
+      prefix: "build"
+      include: "scope"
+    ignore:
+      - dependency-name: "vite-plus"
+      - dependency-name: "vite"
+      - dependency-name: "vitest"
+      - dependency-name: "@voidzero-dev/*"
+    groups:
+      npm:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+
   - package-ecosystem: "pip"
     directories:
       - "/docs"

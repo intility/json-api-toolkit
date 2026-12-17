@@ -1,0 +1,46 @@
+{
+  "name": "@intility/json-api-client",
+  "version": "0.6.0",
+  "description": "TypeScript tools for JSON:API: response hydration, a type-safe query builder, and error types for JsonApiToolkit backends.",
+  "bugs": {
+    "url": "https://github.com/intility/json-api-toolkit/issues"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/intility/json-api-toolkit.git"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./tanstack-query": {
+      "import": {
+        "types": "./dist/tanstack-query.d.mts",
+        "default": "./dist/tanstack-query.mjs"
+      },
+      "require": {
+        "types": "./dist/tanstack-query.d.cts",
+        "default": "./dist/tanstack-query.cjs"
+      }
+    }
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "typescript": "^7.0.2",
+    "vite": "catalog:",
+    "vite-plus": "catalog:"
+  },
+  "packageManager": "pnpm@11.20.0"
+}

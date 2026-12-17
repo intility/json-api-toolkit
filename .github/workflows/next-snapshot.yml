@@ -107,21 +107,25 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup Deno
-        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
+      - name: Set up Vite+
+        uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
         with:
-          deno-version: v2.x
+          working-directory: clients/typescript
+          node-version-file: .node-version
+          cache: true
+          cache-toolchain: true
+          cache-save: false
 
       - name: Test
-        run: deno task test
+        run: vp test src/
 
       - name: Set Snapshot Version
         run: |
-          BASE=$(jq -r .version deno.json)
+          BASE=$(jq -r .version jsr.json)
           IFS='.' read -r MAJOR MINOR PATCH <<< "$BASE"
           jq --arg v "$MAJOR.$MINOR.$((PATCH + 1))-next.${{ github.run_number }}" \
-            '.version = $v' deno.json > deno.json.tmp
-          mv deno.json.tmp deno.json
+            '.version = $v' jsr.json > jsr.json.tmp
+          mv jsr.json.tmp jsr.json
 
       - name: Publish to JSR
-        run: deno publish --allow-dirty
+        run: npx jsr publish --allow-dirty
