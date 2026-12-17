@@ -1,5 +1,11 @@
 [tools]
 dotnet = "10.0.201"
-deno = "2.7.13"
-just = "latest"
-lefthook = "latest"
+pnpm = "11"
+just = "1"
+lefthook = "2"
+
+[env]
+_.path = ["{{config_root}}/clients/typescript/node_modules/.bin"]
+
+[settings]
+idiomatic_version_file_enable_tools = ["node"]

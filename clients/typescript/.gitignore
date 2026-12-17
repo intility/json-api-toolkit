@@ -1,3 +1,4 @@
+.vitest/
 dist/
 .DS_Store
 .claude

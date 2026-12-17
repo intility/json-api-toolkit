@@ -424,3 +424,6 @@ DESIGN.md
 # Lefthook local overrides (personal, not shared)
 .lefthook-local.yml
 lefthook-local.yml
+
+# Declaration vp pack emits for the contract tests import
+samples/ContractApi/api-types.gen.d.ts

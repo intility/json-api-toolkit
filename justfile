@@ -11,9 +11,9 @@ default:
 # Setup
 # ---------------------------------------------------------------------------
 
-# Full bootstrap: dotnet tools/packages, git hooks
+# Full bootstrap: dotnet tools/packages, TypeScript deps, git hooks
 [group('setup')]
-setup: tools restore hooks
+setup: tools restore hooks setup-ts
     @echo "Setup complete. Run 'just test' to verify everything works."
 
 # Restore local dotnet tools (csharpier)
@@ -30,6 +30,11 @@ restore:
 [group('setup')]
 hooks:
     lefthook install
+
+# Install TypeScript client dependencies
+[group('setup')]
+setup-ts:
+    cd {{ts}} && mise exec -- pnpm install
 
 # ---------------------------------------------------------------------------
 # Docs
@@ -58,7 +63,7 @@ format:
     set -uo pipefail
     pids=()
     dotnet csharpier format . & pids+=($!)
-    (cd {{ts}} && deno task fmt:fix) & pids+=($!)
+    (cd {{ts}} && mise exec -- vp fmt) & pids+=($!)
     code=0
     for pid in "${pids[@]}"; do wait "$pid" || code=1; done
     exit $code
@@ -68,15 +73,15 @@ format:
 format-dotnet:
     dotnet csharpier format .
 
-# Format the TypeScript client only (deno fmt)
+# Format the TypeScript client only (Oxfmt)
 [group('quality')]
 format-ts:
-    cd {{ts}} && deno task fmt:fix
+    cd {{ts}} && mise exec -- vp fmt
 
-# Lint the TypeScript client (deno lint)
+# Lint and type-check the TypeScript client (Oxlint + tsgo)
 [group('quality')]
 lint:
-    cd {{ts}} && deno task lint
+    cd {{ts}} && mise exec -- vp check --no-fmt
 
 # Type-check and format-check everything, no fixes (.NET + TypeScript) in parallel
 [group('quality')]
@@ -85,7 +90,7 @@ check:
     set -uo pipefail
     pids=()
     dotnet csharpier check . & pids+=($!)
-    (cd {{ts}} && deno task check && deno task lint && deno task fmt) & pids+=($!)
+    (cd {{ts}} && mise exec -- vp check) & pids+=($!)
     code=0
     for pid in "${pids[@]}"; do wait "$pid" || code=1; done
     exit $code
@@ -97,7 +102,7 @@ test:
     set -uo pipefail
     pids=()
     dotnet test --configuration Release & pids+=($!)
-    (cd {{ts}} && deno task test) & pids+=($!)
+    (cd {{ts}} && mise exec -- vp test src/) & pids+=($!)
     code=0
     for pid in "${pids[@]}"; do wait "$pid" || code=1; done
     exit $code
@@ -110,9 +115,14 @@ test-dotnet:
 # TypeScript client unit tests only
 [group('quality')]
 test-ts:
-    cd {{ts}} && deno task test
+    cd {{ts}} && mise exec -- vp test src/
 
-# Build & run ContractApi (default + all-strict-opt-ins), run the Deno contract suite, then stop the servers
+# Build the TypeScript client (dist/)
+[group('quality')]
+build-ts:
+    cd {{ts}} && mise exec -- vp pack
+
+# Build & run ContractApi (default + all-strict-opt-ins), run the Vitest contract suite, then stop the servers
 [group('quality')]
 test-contract:
     #!/usr/bin/env bash
@@ -130,7 +140,14 @@ test-contract:
         timeout 60 bash -c "until curl -sf -o /dev/null $url; do sleep 1; done"
     done
 
-    cd {{ts}} && deno task test:contract
+    cd {{ts}} && mise exec -- vp test contract/
+
+# Upgrade Vite+, pnpm and Node for the TypeScript client; Dependabot can't (vite-plus#2356)
+[group('quality')]
+upgrade-ts:
+    cd {{ts}} && mise exec -- pnpm dlx --package=vite-plus@latest vp migrate --no-interactive --no-hooks --no-agent --no-editor
+    cd {{ts}} && mise exec -- pnpm self-update 11
+    node=$(mise latest node@$(cut -d. -f1 {{ts}}/.node-version)) && echo "$node" > {{ts}}/.node-version
 
 # Regenerate api-types.gen.ts for the ContractApi sample from its [JsonApiResource] types.
 # Pass "--check" to verify instead of regenerating (what CI runs).
