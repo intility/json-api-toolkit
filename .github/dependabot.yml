@@ -105,7 +105,6 @@ updates:
   - package-ecosystem: "pip"
     directories:
       - "/docs"
-      - "/site"
     schedule:
       interval: "cron"
       cronjob: "0 6 * * MON#1"

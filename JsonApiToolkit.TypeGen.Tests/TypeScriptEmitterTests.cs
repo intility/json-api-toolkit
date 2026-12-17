@@ -115,7 +115,7 @@ public class TypeScriptEmitterTests
         var resources = new (Type Type, string WireType)[] { (typeof(Gadget), "gadgets") };
 
         var originalError = Console.Error;
-        var captured = new StringWriter();
+        using var captured = new StringWriter();
         Console.SetError(captured);
         string ts;
         try
