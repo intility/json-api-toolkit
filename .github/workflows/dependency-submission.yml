@@ -46,6 +46,8 @@ jobs:
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
+          cache: true
+          cache-dependency-path: '**/packages.lock.json'
 
       # The component-detection scanner reads obj/project.assets.json, and only a restore writes it.
       # Each project restores on its own, so a project that fails to restore does not stop the others.
