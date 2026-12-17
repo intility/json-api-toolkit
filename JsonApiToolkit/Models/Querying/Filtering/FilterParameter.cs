@@ -26,5 +26,5 @@ public class FilterParameter
     /// When true: filters what gets included (e.g., filter[rel][field][op]=value bracket syntax)
     /// When false: filters the primary resource, optionally navigating through relationships (dot notation)
     /// </summary>
-    public bool IsIncludeFilter { get; set; } = false;
+    public bool IsIncludeFilter { get; set; }
 }

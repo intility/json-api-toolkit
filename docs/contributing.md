@@ -2,18 +2,20 @@
 
 ## Prerequisites
 
-- .NET 10 SDK, [Deno](https://deno.com) 2.x, [just](https://github.com/casey/just), [lefthook](https://lefthook.dev)
+- .NET 10 SDK, Node.js 26 and pnpm 11 (Vite+ via `vp`), [just](https://github.com/casey/just), [lefthook](https://lefthook.dev)
   (all pinned in `mise.toml`; run `mise install` if you use [mise](https://mise.jdx.dev))
 - `uv` for the docs site (`brew install uv` or `mise use uv`)
+
+The TypeScript client uses Vite+ (`vp`). In VS Code, use the Oxc extension (`oxc.oxc-vscode`) as the formatter and turn off the Deno extension for this repo. Releases publish to JSR with `npx jsr publish`.
 
 ## Setup
 
 ```bash
-just setup   # dotnet tool restore, dotnet restore, lefthook install
+just setup   # dotnet tool restore, dotnet restore, pnpm install, lefthook install
 ```
 
-This installs git hooks (lefthook) that format-check on commit and type-check
-on push; see `.lefthook.yml`. CI (`ci-cd.yml`, `typescript-ci.yml`,
+This installs git hooks (lefthook) that format-check on commit and lint, type-check
+and test on push; see `.lefthook.yml`. CI (`ci-cd.yml`, `typescript-ci.yml`,
 `contract-tests.yml`) is still the source of truth and runs the full suites.
 
 ## Daily Commands
@@ -24,7 +26,7 @@ Run `just` (no arguments) to list all recipes, or `just --list`.
 just format          # format .NET + TypeScript
 just check           # format-check + type-check everything, no fixes
 just test            # .NET tests + TypeScript unit tests, in parallel
-just test-contract   # build & run samples/ContractApi, run the Deno contract suite against it
+just test-contract   # build & run samples/ContractApi, run the Vitest contract suite against it
 just test-all        # check + test + test-contract (what CI runs)
 ```
 
@@ -37,7 +39,7 @@ Equivalent plain commands, if you don't have `just`:
 dotnet build --configuration Release
 dotnet test  --configuration Release
 dotnet csharpier format .
-cd clients/typescript && deno task test
+cd clients/typescript && mise exec -- vp test src/
 ```
 
 ## Docs

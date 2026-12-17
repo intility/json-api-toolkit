@@ -11,7 +11,7 @@ namespace JsonApiToolkit.Extensions.Querying;
 /// </summary>
 public static class QueryHelpers
 {
-    private static readonly ConcurrentDictionary<(Type, string), PropertyInfo?> s_propertyCache =
+    private static readonly ConcurrentDictionary<(Type, string), PropertyInfo?> _propertyCache =
         new();
 
     /// <summary>
@@ -20,7 +20,7 @@ public static class QueryHelpers
     /// </summary>
     public static PropertyInfo? GetPropertyByJsonName(Type entityType, string jsonPropertyName)
     {
-        return s_propertyCache.GetOrAdd((entityType, jsonPropertyName), key =>
+        return _propertyCache.GetOrAdd((entityType, jsonPropertyName), key =>
         {
             var (type, name) = key;
 

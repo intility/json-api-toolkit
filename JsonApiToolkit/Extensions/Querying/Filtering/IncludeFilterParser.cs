@@ -81,12 +81,10 @@ public static class IncludeFilterParser
             )
             {
                 // Add to local filters for this group
-                if (!localIncludeFilters.ContainsKey(relationshipPath))
+                if (!localIncludeFilters.TryGetValue(relationshipPath, out var localGroup))
                 {
-                    localIncludeFilters[relationshipPath] = new FilterGroup
-                    {
-                        LogicalOperator = group.LogicalOperator,
-                    };
+                    localGroup = new FilterGroup { LogicalOperator = group.LogicalOperator };
+                    localIncludeFilters[relationshipPath] = localGroup;
                 }
 
                 // Create a filter with the field path relative to the relationship
@@ -97,7 +95,7 @@ public static class IncludeFilterParser
                     Value = filter.Value,
                 };
 
-                localIncludeFilters[relationshipPath].Filters.Add(relativeFilter);
+                localGroup.Filters.Add(relativeFilter);
             }
             else
             {

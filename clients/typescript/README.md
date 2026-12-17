@@ -17,13 +17,14 @@ Generate `api-types.gen.ts` from your C# models with [`jsonapi-typegen`](https:/
 
 ```ts
 import { createJsonApiClient } from "@intility/json-api-client";
+
 import { Article } from "./api-types.gen.ts";
 
 const client = createJsonApiClient({ baseUrl: "/api" });
 const articles = client.resource(Article);
 
 const { data, pagination } = await articles.list((q) =>
-  q.filter("published", true).include("author").page(1, 20)
+  q.filter("published", true).include("author").page(1, 20),
 );
 const article = await articles.get(1);
 ```

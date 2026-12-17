@@ -1,0 +1,21 @@
+{
+  "name": "@intility/json-api-client",
+  "version": "0.6.0",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tanstack-query": "./src/tanstack-query.ts"
+  },
+  "publish": {
+    "exclude": [
+      "contract/",
+      "dist/",
+      "CHANGELOG.md",
+      "package.json",
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+      "tsconfig.json",
+      "vite.config.ts",
+      "**/*.test.ts"
+    ]
+  }
+}

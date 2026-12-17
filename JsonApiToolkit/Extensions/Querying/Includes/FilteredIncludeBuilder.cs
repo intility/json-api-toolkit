@@ -262,7 +262,7 @@ public static class FilteredIncludeBuilder
         return query;
     }
 
-    private static Expression? BuildFilteredIncludeExpression(
+    private static LambdaExpression? BuildFilteredIncludeExpression(
         Type entityType,
         PropertyInfo navigationProperty,
         Type elementType,

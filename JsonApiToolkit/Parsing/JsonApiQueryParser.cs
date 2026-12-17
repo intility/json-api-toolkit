@@ -119,7 +119,11 @@ public static class JsonApiQueryParser
             }
         }
 
-        foreach (string? key in request.Query.Keys.Where(k => k.StartsWith("filter[")))
+        foreach (
+            string? key in request.Query.Keys.Where(k =>
+                k.StartsWith("filter[", StringComparison.Ordinal)
+            )
+        )
         {
             // In strict mode, or/not group keys are owned by ParseLogicalGroup below;
             // parsing them here would surface them as bogus filter fields.
@@ -147,7 +151,7 @@ public static class JsonApiQueryParser
             else
             {
                 // Validate simple filter key format: filter[field]
-                if (key.Length < MinFilterKeyLength || !key.EndsWith("]"))
+                if (key.Length < MinFilterKeyLength || !key.EndsWith(']'))
                 {
                     if (strict)
                     {
@@ -205,7 +209,7 @@ public static class JsonApiQueryParser
                     .Where(f => !string.IsNullOrWhiteSpace(f))
             )
             {
-                bool isDescending = field.StartsWith(char.ToString('-'));
+                bool isDescending = field.StartsWith('-');
                 string fieldName = isDescending ? field.Substring(1) : field;
 
                 sortParams.Add(
@@ -259,9 +263,13 @@ public static class JsonApiQueryParser
             StringComparer.OrdinalIgnoreCase
         );
 
-        foreach (string? key in request.Query.Keys.Where(k => k.StartsWith("fields[")))
+        foreach (
+            string? key in request.Query.Keys.Where(k =>
+                k.StartsWith("fields[", StringComparison.Ordinal)
+            )
+        )
         {
-            if (key.Length < MinFieldsKeyLength || !key.EndsWith("]"))
+            if (key.Length < MinFieldsKeyLength || !key.EndsWith(']'))
             {
                 logger?.LogWarning("Malformed fields key ignored: {Key}", key);
                 continue;

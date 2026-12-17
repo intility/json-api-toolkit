@@ -82,6 +82,10 @@ dotnet_diagnostic.CA2007.severity = none        # ConfigureAwait not needed in A
 dotnet_diagnostic.CA1050.severity = none        # Types in namespaces
 dotnet_diagnostic.CA2254.severity = none        # Logging template constants
 dotnet_diagnostic.IDE0130.severity = none       # File-scoped namespace style
+dotnet_diagnostic.CA1848.severity = none        # LoggerMessage source generation adds noise; logging volume is low
+dotnet_diagnostic.CA1873.severity = none        # Same logging calls as CA1848
+dotnet_diagnostic.CA1720.severity = none        # JSON:API member name "pointer" is defined by the specification
+dotnet_diagnostic.CA1707.severity = none        # Public field s_separator is existing API; test names use underscores
 
 # XML project files
 [*.{csproj,vbproj,vcxproj,vcxproj.filters,proj,nativeproj,locproj}]

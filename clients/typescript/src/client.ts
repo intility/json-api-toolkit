@@ -1,3 +1,6 @@
+import { isJsonApiErrorResponse, JsonApiRequestError } from "./errors.ts";
+import { hydrateResponse } from "./hydrate.ts";
+import { JsonApiQueryBuilder } from "./query-builder/JsonApiQueryBuilder.ts";
 import type {
   HydratedList,
   JsonApiArrayResponse,
@@ -5,26 +8,22 @@ import type {
   JsonApiResourceDescriptorBase,
   JsonApiResourceDescriptors,
   JsonApiSingleResponse,
-} from './types/jsonapi.ts';
-import { hydrateResponse } from './hydrate.ts';
-import { isJsonApiErrorResponse, JsonApiRequestError } from './errors.ts';
-import { JsonApiQueryBuilder } from './query-builder/JsonApiQueryBuilder.ts';
+} from "./types/jsonapi.ts";
 
-const JSON_API_CONTENT_TYPE = 'application/vnd.api+json';
+const JSON_API_CONTENT_TYPE = "application/vnd.api+json";
 
 export interface JsonApiClientOptions {
   /** Origin + path prefix, no trailing slash required (e.g. "https://api.example.com"). */
   baseUrl: string;
   /**
-   * Standard fetch signature. Attach auth (tokens, dynamic headers) in a
-   * wrapper and pass it here; the client owns content-type headers, status
-   * handling, and parsing. Defaults to the global `fetch`.
+   * Standard fetch signature. Attach auth (tokens, dynamic headers) in a wrapper and pass it here;
+   * the client owns content-type headers, status handling, and parsing. Defaults to the global
+   * `fetch`.
    */
   fetch?: typeof fetch;
   /**
-   * Generated descriptors for resources that show up as `included` but
-   * never get their own handle. Descriptors passed to `resource()` are
-   * registered automatically.
+   * Generated descriptors for resources that show up as `included` but never get their own handle.
+   * Descriptors passed to `resource()` are registered automatically.
    */
   resources?: readonly JsonApiResourceDescriptorBase[];
 }
@@ -37,16 +36,16 @@ export interface RawQueryParams {
 export type QueryFn<T> = (builder: JsonApiQueryBuilder<T>) => unknown;
 
 /**
- * Typed handle for one resource path. Bodies for `post`/`patch` are plain
- * camelCase DTOs (the backend has no JSON:API request deserializer);
- * responses are JSON:API documents, hydrated into plain objects.
+ * Typed handle for one resource path. Bodies for `post`/`patch` are plain camelCase DTOs (the
+ * backend has no JSON:API request deserializer); responses are JSON:API documents, hydrated into
+ * plain objects.
  */
 export interface JsonApiResourceHandle<T> {
   /** Collection path relative to `baseUrl`, without slashes at either end. */
   readonly path: string;
   /**
-   * Serializes a query without sending it. Lets adapters build cache keys
-   * from the same string `list`/`get` send when given `{ params }`.
+   * Serializes a query without sending it. Lets adapters build cache keys from the same string
+   * `list`/`get` send when given `{ params }`.
    */
   params(query?: QueryFn<T>): string;
   list(query?: QueryFn<T> | RawQueryParams): Promise<HydratedList<T>>;
@@ -59,17 +58,16 @@ export interface JsonApiResourceHandle<T> {
 
 export interface JsonApiClient {
   /**
-   * Handle for a generated resource. `T` is inferred from the descriptor;
-   * hydration fills what the wire omits (see {@link JsonApiResourceDescriptor}).
+   * Handle for a generated resource. `T` is inferred from the descriptor; hydration fills what the
+   * wire omits (see {@link JsonApiResourceDescriptor}).
+   *
    * @param path Collection path relative to `baseUrl`; defaults to the wire type.
    */
-  resource<T>(
-    descriptor: JsonApiResourceDescriptor<T>,
-    path?: string,
-  ): JsonApiResourceHandle<T>;
+  resource<T>(descriptor: JsonApiResourceDescriptor<T>, path?: string): JsonApiResourceHandle<T>;
   /**
-   * Handle for a hand-typed resource. No descriptor, so absent attributes
-   * and un-included relationships stay `undefined`.
+   * Handle for a hand-typed resource. No descriptor, so absent attributes and un-included
+   * relationships stay `undefined`.
+   *
    * @param path Collection path relative to `baseUrl`, e.g. "articles".
    */
   resource<T>(path: string): JsonApiResourceHandle<T>;
@@ -81,8 +79,8 @@ function encodeId(id: string | number): string {
 }
 
 function queryString<T>(query?: QueryFn<T> | RawQueryParams): string {
-  if (!query) return '';
-  if (typeof query === 'function') {
+  if (!query) return "";
+  if (typeof query === "function") {
     const builder = new JsonApiQueryBuilder<T>();
     query(builder);
     return builder.build();
@@ -102,17 +100,14 @@ async function readBody(res: Response): Promise<unknown> {
 }
 
 /**
- * Builds a JSON:API client. `client.resource<T>(path)` returns a typed
- * handle covering query building, fetch, hydration, and error handling for
- * reads and writes in one call path.
+ * Builds a JSON:API client. `client.resource<T>(path)` returns a typed handle covering query
+ * building, fetch, hydration, and error handling for reads and writes in one call path.
  *
  * Any non-2xx response throws {@link JsonApiRequestError}.
  */
-export function createJsonApiClient(
-  options: JsonApiClientOptions,
-): JsonApiClient {
+export function createJsonApiClient(options: JsonApiClientOptions): JsonApiClient {
   const fetchImpl = options.fetch ?? fetch;
-  const baseUrl = options.baseUrl.replace(/\/+$/, '');
+  const baseUrl = options.baseUrl.replace(/\/+$/, "");
   const descriptors: JsonApiResourceDescriptors = {};
   for (const d of options.resources ?? []) descriptors[d.type] = d;
 
@@ -121,22 +116,15 @@ export function createJsonApiClient(
     path: string,
     opts: { qs?: string; body?: unknown } = {},
   ): Promise<unknown> {
-    const url = opts.qs
-      ? `${baseUrl}/${path}?${opts.qs}`
-      : `${baseUrl}/${path}`;
+    const url = opts.qs ? `${baseUrl}/${path}?${opts.qs}` : `${baseUrl}/${path}`;
     const res = await fetchImpl(url, {
       method,
-      headers: opts.body !== undefined
-        ? { 'Content-Type': JSON_API_CONTENT_TYPE }
-        : undefined,
+      headers: opts.body !== undefined ? { "Content-Type": JSON_API_CONTENT_TYPE } : undefined,
       body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
     });
     const doc = await readBody(res);
     if (!res.ok) {
-      throw new JsonApiRequestError(
-        res.status,
-        isJsonApiErrorResponse(doc) ? doc.errors : [],
-      );
+      throw new JsonApiRequestError(res.status, isJsonApiErrorResponse(doc) ? doc.errors : []);
     }
     return doc;
   }
@@ -144,9 +132,9 @@ export function createJsonApiClient(
   function single<T>(doc: unknown): T {
     if (Array.isArray((doc as { data?: unknown })?.data)) {
       throw new TypeError(
-        'Expected a single-resource JSON:API document, got a collection ' +
-          '(data was an array). The endpoint likely used a list-style ' +
-          'response builder for a single-resource action.',
+        "Expected a single-resource JSON:API document, got a collection " +
+          "(data was an array). The endpoint likely used a list-style " +
+          "response builder for a single-resource action.",
       );
     }
     return hydrateResponse<T>(doc as JsonApiSingleResponse, descriptors).data;
@@ -157,34 +145,33 @@ export function createJsonApiClient(
       source: JsonApiResourceDescriptor<T> | string,
       path?: string,
     ): JsonApiResourceHandle<T> {
-      if (typeof source !== 'string') descriptors[source.type] = source;
-      const cleanPath =
-        (path ?? (typeof source === 'string' ? source : source.type))
-          .replace(/^\/+|\/+$/g, '');
+      if (typeof source !== "string") descriptors[source.type] = source;
+      const cleanPath = (path ?? (typeof source === "string" ? source : source.type)).replace(
+        /^\/+|\/+$/g,
+        "",
+      );
       return {
         path: cleanPath,
         params: queryString,
         async list(query) {
-          const doc = await send('GET', cleanPath, { qs: queryString(query) });
+          const doc = await send("GET", cleanPath, { qs: queryString(query) });
           return hydrateResponse<T>(doc as JsonApiArrayResponse, descriptors);
         },
         async get(id, query) {
           return single<T>(
-            await send('GET', `${cleanPath}/${encodeId(id)}`, {
+            await send("GET", `${cleanPath}/${encodeId(id)}`, {
               qs: queryString(query),
             }),
           );
         },
         async post(body) {
-          return single<T>(await send('POST', cleanPath, { body }));
+          return single<T>(await send("POST", cleanPath, { body }));
         },
         async patch(id, body) {
-          return single<T>(
-            await send('PATCH', `${cleanPath}/${encodeId(id)}`, { body }),
-          );
+          return single<T>(await send("PATCH", `${cleanPath}/${encodeId(id)}`, { body }));
         },
         async delete(id) {
-          await send('DELETE', `${cleanPath}/${encodeId(id)}`);
+          await send("DELETE", `${cleanPath}/${encodeId(id)}`);
         },
       };
     },
