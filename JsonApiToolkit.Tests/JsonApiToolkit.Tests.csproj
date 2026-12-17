@@ -5,6 +5,11 @@
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
     <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+    <!-- Test project opts out of analyzers and warnings-as-errors. xUnit naming
+         conventions and fixture patterns produce hundreds of non-actionable warnings. -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
   </PropertyGroup>
 
   <ItemGroup>

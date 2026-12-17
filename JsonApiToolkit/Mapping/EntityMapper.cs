@@ -14,15 +14,13 @@ namespace JsonApiToolkit.Mapping;
 /// </summary>
 public static class EntityMapper
 {
-    private static readonly ConcurrentDictionary<Type, PropertyInfo?> s_idPropertyCache = new();
+    private static readonly ConcurrentDictionary<Type, PropertyInfo?> _idPropertyCache = new();
+    private static readonly ConcurrentDictionary<Type, List<PropertyInfo>> _attributePropertyCache =
+        new();
     private static readonly ConcurrentDictionary<
         Type,
         List<PropertyInfo>
-    > s_attributePropertyCache = new();
-    private static readonly ConcurrentDictionary<
-        Type,
-        List<PropertyInfo>
-    > s_relationshipPropertyCache = new();
+    > _relationshipPropertyCache = new();
 
     /// <summary>
     /// Gets the primary key property for an entity.
@@ -30,11 +28,12 @@ public static class EntityMapper
     /// </summary>
     public static PropertyInfo? GetIdProperty(Type type)
     {
-        return s_idPropertyCache.GetOrAdd(type, t =>
+        return _idPropertyCache.GetOrAdd(type, t =>
         {
             return t.GetProperty("Id")
                 ?? t.GetProperty($"{t.Name}Id")
-                ?? t.GetProperties().FirstOrDefault(p => p.Name.EndsWith("Id"));
+                ?? t.GetProperties()
+                    .FirstOrDefault(p => p.Name.EndsWith("Id", StringComparison.Ordinal));
         });
     }
 
@@ -44,7 +43,7 @@ public static class EntityMapper
     /// </summary>
     public static List<PropertyInfo> GetAttributeProperties(Type type)
     {
-        return s_attributePropertyCache.GetOrAdd(type, t =>
+        return _attributePropertyCache.GetOrAdd(type, t =>
         {
             PropertyInfo? idProperty = GetIdProperty(t);
             List<PropertyInfo> relationshipProps = GetRelationshipProperties(t);
@@ -69,7 +68,7 @@ public static class EntityMapper
     /// </summary>
     public static List<PropertyInfo> GetRelationshipProperties(Type type)
     {
-        return s_relationshipPropertyCache.GetOrAdd(type, t =>
+        return _relationshipPropertyCache.GetOrAdd(type, t =>
         {
             return t.GetProperties()
                 .Where(p =>

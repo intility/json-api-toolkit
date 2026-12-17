@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
 using JsonApiToolkit.Models.Errors;
@@ -32,7 +33,7 @@ public class JsonApiExceptionFilter(ILogger<JsonApiExceptionFilter> logger) : IE
 
             error = new JsonApiError
             {
-                Status = status.ToString(),
+                Status = status.ToString(CultureInfo.InvariantCulture),
                 Title = title,
                 Detail = jsonApiException.Message,
                 Code = jsonApiException.Code,
@@ -55,7 +56,7 @@ public class JsonApiExceptionFilter(ILogger<JsonApiExceptionFilter> logger) : IE
 
             error = new JsonApiError
             {
-                Status = status.ToString(),
+                Status = status.ToString(CultureInfo.InvariantCulture),
                 Title = title,
                 Detail = "An error occurred while processing your request.",
             };

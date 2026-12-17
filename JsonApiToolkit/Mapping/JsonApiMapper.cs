@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Globalization;
 using System.Reflection;
 using JsonApiToolkit.Extensions;
 using JsonApiToolkit.Models.Documents;
@@ -433,8 +434,8 @@ public static class JsonApiMapper
                 builder.Add(kvp.Key, value ?? string.Empty);
         }
 
-        builder.Add("page[number]", pageNumber.ToString());
-        builder.Add("page[size]", pageSize.ToString());
+        builder.Add("page[number]", pageNumber.ToString(CultureInfo.InvariantCulture));
+        builder.Add("page[size]", pageSize.ToString(CultureInfo.InvariantCulture));
 
         return baseUrl + builder.ToQueryString().Value;
     }

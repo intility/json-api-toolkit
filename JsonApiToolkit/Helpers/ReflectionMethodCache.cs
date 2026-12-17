@@ -11,33 +11,33 @@ namespace JsonApiToolkit.Helpers;
 /// </summary>
 internal static class ReflectionMethodCache
 {
-    private static MethodInfo? s_enumerableAnyWithPredicate;
-    private static MethodInfo? s_enumerableContains;
-    private static MethodInfo? s_enumerableWhere;
-    private static MethodInfo? s_efCoreIncludeExpression;
-    private static volatile MethodInfo? s_thenIncludeCollection;
-    private static volatile MethodInfo? s_thenIncludeReference;
-    private static MethodInfo? s_queryableSelect;
+    private static MethodInfo? _enumerableAnyWithPredicate;
+    private static MethodInfo? _enumerableContains;
+    private static MethodInfo? _enumerableWhere;
+    private static MethodInfo? _efCoreIncludeExpression;
+    private static volatile MethodInfo? _thenIncludeCollection;
+    private static volatile MethodInfo? _thenIncludeReference;
+    private static MethodInfo? _queryableSelect;
     private static readonly ConcurrentDictionary<
         (Type Source, Type Projection),
         MethodInfo
-    > s_queryableSelectInstances = new();
-    private static MethodInfo? s_efCoreToListAsync;
-    private static readonly ConcurrentDictionary<Type, MethodInfo> s_efCoreToListAsyncInstances =
+    > _queryableSelectInstances = new();
+    private static MethodInfo? _efCoreToListAsync;
+    private static readonly ConcurrentDictionary<Type, MethodInfo> _efCoreToListAsyncInstances =
         new();
-    private static readonly ConcurrentDictionary<Type, PropertyInfo> s_taskResultProperties = new();
-    private static readonly Lock s_lock = new();
+    private static readonly ConcurrentDictionary<Type, PropertyInfo> _taskResultProperties = new();
+    private static readonly Lock _lock = new();
 
     /// <summary>
     /// Gets Enumerable.Any&lt;T&gt;(IEnumerable&lt;T&gt;, Func&lt;T, bool&gt;) method.
     /// </summary>
     internal static MethodInfo GetEnumerableAnyWithPredicate(Type elementType)
     {
-        if (s_enumerableAnyWithPredicate == null)
+        if (_enumerableAnyWithPredicate == null)
         {
-            lock (s_lock)
+            lock (_lock)
             {
-                s_enumerableAnyWithPredicate ??= typeof(Enumerable)
+                _enumerableAnyWithPredicate ??= typeof(Enumerable)
                     .GetMethods()
                     .FirstOrDefault(m =>
                         m.Name == "Any"
@@ -54,7 +54,7 @@ internal static class ReflectionMethodCache
             }
         }
 
-        return s_enumerableAnyWithPredicate.MakeGenericMethod(elementType);
+        return _enumerableAnyWithPredicate.MakeGenericMethod(elementType);
     }
 
     /// <summary>
@@ -62,11 +62,11 @@ internal static class ReflectionMethodCache
     /// </summary>
     internal static MethodInfo GetEnumerableContains(Type elementType)
     {
-        if (s_enumerableContains == null)
+        if (_enumerableContains == null)
         {
-            lock (s_lock)
+            lock (_lock)
             {
-                s_enumerableContains ??= typeof(Enumerable)
+                _enumerableContains ??= typeof(Enumerable)
                     .GetMethods()
                     .FirstOrDefault(m => m.Name == "Contains" && m.GetParameters().Length == 2)
                     ?? throw new InvalidOperationException(
@@ -77,7 +77,7 @@ internal static class ReflectionMethodCache
             }
         }
 
-        return s_enumerableContains.MakeGenericMethod(elementType);
+        return _enumerableContains.MakeGenericMethod(elementType);
     }
 
     /// <summary>
@@ -85,11 +85,11 @@ internal static class ReflectionMethodCache
     /// </summary>
     internal static MethodInfo GetEnumerableWhere(Type elementType)
     {
-        if (s_enumerableWhere == null)
+        if (_enumerableWhere == null)
         {
-            lock (s_lock)
+            lock (_lock)
             {
-                s_enumerableWhere ??= typeof(Enumerable)
+                _enumerableWhere ??= typeof(Enumerable)
                     .GetMethods()
                     .FirstOrDefault(m => m.Name == "Where" && m.GetParameters().Length == 2)
                     ?? throw new InvalidOperationException(
@@ -100,7 +100,7 @@ internal static class ReflectionMethodCache
             }
         }
 
-        return s_enumerableWhere.MakeGenericMethod(elementType);
+        return _enumerableWhere.MakeGenericMethod(elementType);
     }
 
     /// <summary>
@@ -131,11 +131,11 @@ internal static class ReflectionMethodCache
     /// </summary>
     internal static MethodInfo GetEfCoreIncludeMethod(Type entityType, Type propertyType)
     {
-        if (s_efCoreIncludeExpression == null)
+        if (_efCoreIncludeExpression == null)
         {
-            lock (s_lock)
+            lock (_lock)
             {
-                s_efCoreIncludeExpression ??= typeof(EntityFrameworkQueryableExtensions)
+                _efCoreIncludeExpression ??= typeof(EntityFrameworkQueryableExtensions)
                     .GetMethods()
                     .FirstOrDefault(m =>
                         m.Name == "Include"
@@ -152,7 +152,7 @@ internal static class ReflectionMethodCache
             }
         }
 
-        return s_efCoreIncludeExpression.MakeGenericMethod(entityType, propertyType);
+        return _efCoreIncludeExpression.MakeGenericMethod(entityType, propertyType);
     }
 
     /// <summary>
@@ -161,13 +161,13 @@ internal static class ReflectionMethodCache
     /// </summary>
     internal static MethodInfo GetQueryableSelectMethod(Type sourceType, Type projectionType)
     {
-        return s_queryableSelectInstances.GetOrAdd((sourceType, projectionType), key =>
+        return _queryableSelectInstances.GetOrAdd((sourceType, projectionType), key =>
         {
-            if (s_queryableSelect == null)
+            if (_queryableSelect == null)
             {
-                lock (s_lock)
+                lock (_lock)
                 {
-                    s_queryableSelect ??= typeof(Queryable)
+                    _queryableSelect ??= typeof(Queryable)
                         .GetMethods()
                         .FirstOrDefault(m =>
                             m.Name == "Select"
@@ -190,7 +190,7 @@ internal static class ReflectionMethodCache
                 }
             }
 
-            return s_queryableSelect.MakeGenericMethod(key.Source, key.Projection);
+            return _queryableSelect.MakeGenericMethod(key.Source, key.Projection);
         });
     }
 
@@ -200,13 +200,13 @@ internal static class ReflectionMethodCache
     /// </summary>
     internal static MethodInfo GetEfCoreToListAsyncMethod(Type elementType)
     {
-        return s_efCoreToListAsyncInstances.GetOrAdd(elementType, type =>
+        return _efCoreToListAsyncInstances.GetOrAdd(elementType, type =>
         {
-            if (s_efCoreToListAsync == null)
+            if (_efCoreToListAsync == null)
             {
-                lock (s_lock)
+                lock (_lock)
                 {
-                    s_efCoreToListAsync ??= typeof(EntityFrameworkQueryableExtensions)
+                    _efCoreToListAsync ??= typeof(EntityFrameworkQueryableExtensions)
                         .GetMethods()
                         .FirstOrDefault(m =>
                             m.Name == "ToListAsync"
@@ -223,7 +223,7 @@ internal static class ReflectionMethodCache
                 }
             }
 
-            return s_efCoreToListAsync.MakeGenericMethod(type);
+            return _efCoreToListAsync.MakeGenericMethod(type);
         });
     }
 
@@ -233,7 +233,7 @@ internal static class ReflectionMethodCache
     /// </summary>
     internal static PropertyInfo GetTaskResultProperty(Type projectionType)
     {
-        return s_taskResultProperties.GetOrAdd(projectionType, type =>
+        return _taskResultProperties.GetOrAdd(projectionType, type =>
         {
             var taskListType = typeof(Task<>).MakeGenericType(typeof(List<>).MakeGenericType(type));
             return taskListType.GetProperty("Result")
@@ -255,11 +255,11 @@ internal static class ReflectionMethodCache
         Type newPropertyType
     )
     {
-        if (s_thenIncludeCollection == null || s_thenIncludeReference == null)
+        if (_thenIncludeCollection == null || _thenIncludeReference == null)
         {
-            lock (s_lock)
+            lock (_lock)
             {
-                if (s_thenIncludeCollection == null || s_thenIncludeReference == null)
+                if (_thenIncludeCollection == null || _thenIncludeReference == null)
                 {
                     var candidates = typeof(EntityFrameworkQueryableExtensions)
                         .GetMethods()
@@ -291,26 +291,26 @@ internal static class ReflectionMethodCache
                             && secondGenericArg.GetGenericTypeDefinition() == typeof(IEnumerable<>);
 
                         if (isCollection)
-                            s_thenIncludeCollection = candidate;
+                            _thenIncludeCollection = candidate;
                         else
-                            s_thenIncludeReference = candidate;
+                            _thenIncludeReference = candidate;
                     }
 
                     // Fallback: if only one overload was found, use it for both
-                    s_thenIncludeCollection ??= s_thenIncludeReference
+                    _thenIncludeCollection ??= _thenIncludeReference
                         ?? throw new InvalidOperationException(
                             "Could not find EntityFrameworkQueryableExtensions.ThenInclude method. "
                                 + "Ensure Microsoft.EntityFrameworkCore is properly referenced. "
                                 + "Please report this issue at https://github.com/intility/json-api-toolkit/issues"
                         );
-                    s_thenIncludeReference ??= s_thenIncludeCollection;
+                    _thenIncludeReference ??= _thenIncludeCollection;
                 }
             }
         }
 
         MethodInfo openMethod = isPreviousCollection
-            ? s_thenIncludeCollection!
-            : s_thenIncludeReference!;
+            ? _thenIncludeCollection!
+            : _thenIncludeReference!;
 
         return openMethod.MakeGenericMethod(entityType, previousPropertyType, newPropertyType);
     }

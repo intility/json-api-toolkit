@@ -12,8 +12,8 @@ internal static class ProjectionTypeCache
     private static readonly Dictionary<
         string,
         (Type ProjectionType, LambdaExpression Expression)
-    > s_cache = new();
-    private static readonly Lock s_cacheLock = new();
+    > _cache = new();
+    private static readonly Lock _cacheLock = new();
 
     /// <summary>
     /// Returns a cached or newly generated (projectionType, expression) pair for the given
@@ -26,9 +26,9 @@ internal static class ProjectionTypeCache
     {
         string key = BuildCacheKey(sourceType, sourceProperties);
 
-        lock (s_cacheLock)
+        lock (_cacheLock)
         {
-            if (s_cache.TryGetValue(key, out var cached))
+            if (_cache.TryGetValue(key, out var cached))
                 return cached;
 
             var properties = sourceProperties.Select(p => (p.Name, p.PropertyType)).ToList();
@@ -41,7 +41,7 @@ internal static class ProjectionTypeCache
             );
 
             var result = (projectionType, expression);
-            s_cache[key] = result;
+            _cache[key] = result;
             return result;
         }
     }
