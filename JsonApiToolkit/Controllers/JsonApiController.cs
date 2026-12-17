@@ -26,7 +26,7 @@ namespace JsonApiToolkit.Controllers;
 /// </summary>
 [Produces("application/vnd.api+json")]
 [Consumes("application/vnd.api+json")]
-[ServiceFilter(typeof(JsonApiExceptionFilter))]
+[ServiceFilter(typeof(JsonApiExceptionFilter), Order = int.MinValue)]
 public abstract class JsonApiController : ControllerBase
 {
     internal const string QueryParametersItemKey = "JsonApiToolkit.QueryParameters";

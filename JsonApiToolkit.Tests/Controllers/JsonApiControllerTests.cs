@@ -1,3 +1,4 @@
+using System.Reflection;
 using JsonApiToolkit.Controllers;
 using JsonApiToolkit.Models.Documents;
 using JsonApiToolkit.Models.Errors;
@@ -158,5 +159,14 @@ public class JsonApiControllerTests
         Assert.Equal("400", errorResponse.Errors[0].Status);
         Assert.Equal("Bad Request", errorResponse.Errors[0].Title);
         Assert.Equal("Invalid test entity data", errorResponse.Errors[0].Detail);
+    }
+
+    [Fact]
+    public void JsonApiController_AppliesExceptionFilterLast()
+    {
+        var attribute = typeof(JsonApiController).GetCustomAttribute<ServiceFilterAttribute>();
+
+        Assert.NotNull(attribute);
+        Assert.Equal(int.MinValue, attribute.Order);
     }
 }
