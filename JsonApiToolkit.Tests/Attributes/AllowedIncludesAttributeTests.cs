@@ -1,7 +1,9 @@
 using JsonApiToolkit.Attributes;
+using JsonApiToolkit.Configuration;
 using JsonApiToolkit.Models.Errors;
 using JsonApiToolkit.Models.Querying;
 using JsonApiToolkit.Parsing;
+using JsonApiToolkit.Services;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Abstractions;
@@ -9,6 +11,7 @@ using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
 using Moq;
 
@@ -25,6 +28,12 @@ public class AllowedIncludesAttributeTests
         var services = new ServiceCollection();
         services.AddSingleton<ILogger<AllowedIncludesAttribute>>(
             Mock.Of<ILogger<AllowedIncludesAttribute>>()
+        );
+        services.AddSingleton<IJsonApiQueryParser>(
+            new JsonApiQueryParserService(
+                Mock.Of<ILogger<JsonApiQueryParserService>>(),
+                Options.Create(new JsonApiOptions())
+            )
         );
         httpContext.RequestServices = services.BuildServiceProvider();
 

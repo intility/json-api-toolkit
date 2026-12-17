@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using JsonApiToolkit.Attributes;
+using JsonApiToolkit.Configuration;
 using JsonApiToolkit.Controllers;
 using JsonApiToolkit.Extensions;
 using JsonApiToolkit.Models.Errors;
@@ -35,6 +36,7 @@ public class AllowedIncludesIntegrationTests : IDisposable
                         );
                         services.AddControllers();
                         services.AddJsonApiToolkit();
+                        services.Configure<JsonApiOptions>(options => options.MaxFilters = 2);
                     })
                     .Configure(app =>
                     {
@@ -93,6 +95,16 @@ public class AllowedIncludesIntegrationTests : IDisposable
         );
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task GetWithFiltersExceedingMaxFilters_ReturnsBadRequestAsync()
+    {
+        var response = await _client.GetAsync(
+            "/api/test/with-allowed?filter[a]=1&filter[b]=2&filter[c]=3"
+        );
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]
