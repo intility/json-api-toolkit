@@ -84,9 +84,8 @@ Raise the limits if your application genuinely needs them, but monitor query per
 
 ## Strict query validation
 
-By default, invalid query parameters are logged at warning level and skipped:
-the request returns 200 and the bad parameter simply has no effect. Enable
-`StrictQueryValidation` to return 400 Bad Request instead:
+By default, invalid query parameters are logged at warning level and skipped: the request returns 200 and the bad parameter simply has no effect.
+Enable `StrictQueryValidation` to return 400 Bad Request instead:
 
 ```csharp
 builder.Services.AddJsonApiToolkit(options => options.StrictQueryValidation = true);
@@ -104,15 +103,13 @@ With strict query validation on, the first invalid parameter fails the request:
 | Bracket include-filter without matching `include` | `FILTER_NOT_ALLOWED` |
 | Malformed filter key (`filter[x`) | `VALIDATION_FAILED` |
 
-Without the flag, unconvertible filter values on non-string properties surface
-as 500 Internal Server Error; strict mode turns them into descriptive 400s.
+Without the flag, unconvertible filter values on non-string properties surface as 500 Internal Server Error; strict mode turns them into descriptive 400s.
 
 ### Custom filter keys
 
-Some actions parse a filter key themselves, for example a `filter[search][like]=x`
-search box that spans several columns. Strict mode rejects that key with
-`INVALID_FILTER_FIELD` because it is not a property. List it in
-`AllowedCustomFilterKeys` to allow it:
+Some actions parse a filter key themselves, for example a `filter[search][like]=x` search box that spans several columns.
+Strict mode rejects that key with `INVALID_FILTER_FIELD` because it is not a property.
+List it in `AllowedCustomFilterKeys` to allow it:
 
 ```csharp
 builder.Services.AddJsonApiToolkit(options =>
@@ -122,9 +119,9 @@ builder.Services.AddJsonApiToolkit(options =>
 });
 ```
 
-The toolkit builds no filter clause for these keys. Your action still reads
-and applies them. Prefer a real `filter[field][op]` or an `or` group when the
-query can be expressed that way.
+The toolkit builds no filter clause for these keys.
+Your action still reads and applies them.
+Prefer a real `filter[field][op]` or an `or` group when the query can be expressed that way.
 
 ## Strict pagination
 

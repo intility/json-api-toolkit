@@ -2,8 +2,7 @@
 
 ## Prerequisites
 
-- .NET 10 SDK, Node.js 26 and pnpm 11 (Vite+ via `vp`), [just](https://github.com/casey/just), [lefthook](https://lefthook.dev)
-  (all pinned in `mise.toml`; run `mise install` if you use [mise](https://mise.jdx.dev))
+- .NET 10 SDK, Node.js 26 and pnpm 11 (Vite+ via `vp`), [just](https://github.com/casey/just), [lefthook](https://lefthook.dev) (all pinned in `mise.toml`; run `mise install` if you use [mise](https://mise.jdx.dev))
 - `uv` for the docs site (`brew install uv` or `mise use uv`)
 
 The TypeScript client uses Vite+ (`vp`). In VS Code, use the Oxc extension (`oxc.oxc-vscode`) as the formatter and turn off the Deno extension for this repo. Releases publish to JSR with `npx jsr publish`.
@@ -14,9 +13,8 @@ The TypeScript client uses Vite+ (`vp`). In VS Code, use the Oxc extension (`oxc
 just setup   # dotnet tool restore, dotnet restore, pnpm install, lefthook install
 ```
 
-This installs git hooks (lefthook) that format-check on commit and lint, type-check
-and test on push; see `.lefthook.yml`. CI (`ci-cd.yml`, `typescript-ci.yml`,
-`contract-tests.yml`) is still the source of truth and runs the full suites.
+This installs git hooks (lefthook) that format-check on commit and lint, type-check and test on push; see `.lefthook.yml`.
+CI (`ci-cd.yml`, `typescript-ci.yml`, `contract-tests.yml`) is still the source of truth and runs the full suites.
 
 ## Daily Commands
 
@@ -30,8 +28,7 @@ just test-contract   # build & run samples/ContractApi, run the Vitest contract 
 just test-all        # check + test + test-contract (what CI runs)
 ```
 
-Narrower recipes (`format-dotnet`, `format-ts`, `test-dotnet`, `test-ts`,
-`lint`, `clean`) are also available; see the `justfile`.
+Narrower recipes (`format-dotnet`, `format-ts`, `test-dotnet`, `test-ts`, `lint`, `clean`) are also available; see the `justfile`.
 
 Equivalent plain commands, if you don't have `just`:
 
@@ -52,9 +49,8 @@ uv pip install -r docs/requirements.txt
 uv run zensical serve
 ```
 
-If you change C# XML doc comments, regenerate the API reference first. The
-generator comes from Intility's GitHub NuGet feed, so this step needs access
-to that feed:
+If you change C# XML doc comments, regenerate the API reference first.
+The generator comes from Intility's GitHub NuGet feed, so this step needs access to that feed:
 
 ```bash
 dotnet build JsonApiToolkit/JsonApiToolkit.csproj -c Release -o JsonApiToolkit/bin/docs
