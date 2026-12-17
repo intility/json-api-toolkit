@@ -716,5 +716,25 @@ public class SortingHandlerTests
         public string Name { get; set; } = string.Empty;
     }
 
+    [Fact]
+    public void WithIdTieBreaker_IdNamedTypeNameId_AppendsThatProperty()
+    {
+        var sort = new List<SortParameter> { new() { Field = "Name" } };
+
+        var result = SortingHandler.WithIdTieBreaker<PrefixedIdEntity>(sort);
+
+        Assert.Equal(2, result.Count);
+        Assert.Equal("Name", result[0].Field);
+        Assert.Equal("PrefixedIdEntityId", result[1].Field);
+        Assert.False(result[1].IsDescending);
+    }
+
+    private sealed class PrefixedIdEntity
+    {
+        public Guid PrefixedIdEntityId { get; set; }
+
+        public string Name { get; set; } = string.Empty;
+    }
+
     #endregion
 }

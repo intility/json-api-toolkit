@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using System.Reflection;
 using JsonApiToolkit.Helpers;
+using JsonApiToolkit.Mapping;
 using JsonApiToolkit.Models.Errors;
 using JsonApiToolkit.Models.Querying;
 using Microsoft.Extensions.Logging;
@@ -86,11 +87,13 @@ public static class SortingHandler
     /// <summary>
     /// Returns the sort parameters with the resource id appended as the final sort key.
     /// A unique last key gives pages a deterministic order when earlier keys have ties,
-    /// and keeps EF Core split queries correlated. Returns [Id] when no sort was requested.
+    /// and keeps EF Core split queries correlated. Returns a sort by the id when no sort
+    /// was requested. The id resolves the same way as for serialization, so
+    /// "{TypeName}Id" and "*Id" properties are used.
     /// </summary>
     public static List<SortParameter> WithIdTieBreaker<T>(List<SortParameter>? sortParameters)
     {
-        PropertyInfo? idProperty = QueryHelpers.GetPropertyByJsonName(typeof(T), "Id");
+        PropertyInfo? idProperty = EntityMapper.GetIdProperty(typeof(T));
 
         if (idProperty == null)
             return sortParameters ?? [];
@@ -104,7 +107,7 @@ public static class SortingHandler
 
         var withTieBreaker = new List<SortParameter>(sortParameters ?? [])
         {
-            new() { Field = "Id", IsDescending = false },
+            new() { Field = idProperty.Name, IsDescending = false },
         };
         return withTieBreaker;
     }
