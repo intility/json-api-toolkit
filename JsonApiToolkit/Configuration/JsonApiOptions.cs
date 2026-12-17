@@ -91,7 +91,7 @@ public class JsonApiOptions
     /// the database instead of loading full entities and filtering in memory.
     /// Not compatible with NativeAOT compilation. Default: false.
     /// </summary>
-    public bool EnableDatabaseProjection { get; set; } = false;
+    public bool EnableDatabaseProjection { get; set; }
 
     /// <summary>
     /// When true, an included resource's "type" (and any relationship linkage pointing

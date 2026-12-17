@@ -75,7 +75,7 @@ public class IncludePatternValidator : IApplicationModelProvider
                 );
             }
 
-            if (pattern.StartsWith(".") || pattern.EndsWith("."))
+            if (pattern.StartsWith('.') || pattern.EndsWith('.'))
             {
                 warnings.Add(
                     $"Pattern '{pattern}' starts or ends with '.', which may not work as expected."

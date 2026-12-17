@@ -249,7 +249,7 @@ public sealed class FilterExpressionComposer(
     /// Builds <c>collection.Any(item =&gt; predicate)</c> for the remaining path
     /// segments of a collection navigation (e.g. <c>posts.title</c>).
     /// </summary>
-    private Expression? BuildCollectionAny(
+    private MethodCallExpression? BuildCollectionAny(
         Expression collectionAccess,
         Type elementType,
         string[] remainingParts,
@@ -384,7 +384,7 @@ public sealed class FilterExpressionComposer(
         };
     }
 
-    private Expression BuildInOrNinLeaf(
+    private static Expression BuildInOrNinLeaf(
         Expression propertyAccess,
         FilterParameter filter,
         Type targetType
@@ -432,7 +432,7 @@ public sealed class FilterExpressionComposer(
             ParameterExpression itemParam = Expression.Parameter(elementType, "item");
             Expression containsCall = Expression.Call(
                 itemParam,
-                StringContainsMethod,
+                _stringContainsMethod,
                 Expression.Constant(StripLikeWildcards(filter.Value))
             );
             LambdaExpression predicate = Expression.Lambda(containsCall, itemParam);
@@ -501,7 +501,7 @@ public sealed class FilterExpressionComposer(
         return null;
     }
 
-    private static readonly MethodInfo StringContainsMethod = typeof(string).GetMethod(
+    private static readonly MethodInfo _stringContainsMethod = typeof(string).GetMethod(
         nameof(string.Contains),
         [typeof(string)]
     )!;
@@ -522,7 +522,11 @@ public sealed class FilterExpressionComposer(
         string cleanValue = StripLikeWildcards(value);
 
         if (property.Type == typeof(string))
-            return Expression.Call(property, StringContainsMethod, Expression.Constant(cleanValue));
+            return Expression.Call(
+                property,
+                _stringContainsMethod,
+                Expression.Constant(cleanValue)
+            );
 
         Type? underlyingType = Nullable.GetUnderlyingType(property.Type);
         if (underlyingType != null || !property.Type.IsValueType)
@@ -541,7 +545,7 @@ public sealed class FilterExpressionComposer(
 
             Expression containsCall = Expression.Call(
                 Expression.Call(property, toStringMethod!),
-                StringContainsMethod,
+                _stringContainsMethod,
                 Expression.Constant(cleanValue)
             );
 
@@ -551,7 +555,7 @@ public sealed class FilterExpressionComposer(
         MethodInfo valueToString = property.Type.GetMethod("ToString", Type.EmptyTypes)!;
         return Expression.Call(
             Expression.Call(property, valueToString),
-            StringContainsMethod,
+            _stringContainsMethod,
             Expression.Constant(cleanValue)
         );
     }

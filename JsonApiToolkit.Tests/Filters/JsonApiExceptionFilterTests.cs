@@ -182,7 +182,7 @@ public class JsonApiExceptionFilterTests
                     LogLevel.Information,
                     It.IsAny<EventId>(),
                     It.Is<It.IsAnyType>(
-                        (v, t) => v.ToString()!.Contains("JsonApiNotFoundException")
+                        (v, t) => v != null && v.ToString()!.Contains("JsonApiNotFoundException")
                     ),
                     null,
                     It.IsAny<Func<It.IsAnyType, Exception?, string>>()
@@ -205,7 +205,8 @@ public class JsonApiExceptionFilterTests
                     LogLevel.Error,
                     It.IsAny<EventId>(),
                     It.Is<It.IsAnyType>(
-                        (v, t) => v.ToString()!.Contains("An unhandled exception occurred")
+                        (v, t) =>
+                            v != null && v.ToString()!.Contains("An unhandled exception occurred")
                     ),
                     exception,
                     It.IsAny<Func<It.IsAnyType, Exception?, string>>()

@@ -20,7 +20,7 @@ public static class JsonApiFilterParser
     /// </summary>
     private const int MinFilterKeyLength = 9;
 
-    private static readonly string[] s_validOperators =
+    private static readonly string[] _validOperators =
     [
         "eq",
         "ne",
@@ -51,7 +51,9 @@ public static class JsonApiFilterParser
     /// Validates that a filter key has the expected format: filter[...]
     /// </summary>
     private static bool IsValidFilterKey(string key) =>
-        key.Length >= MinFilterKeyLength && key.StartsWith("filter[") && key.EndsWith("]");
+        key.Length >= MinFilterKeyLength
+        && key.StartsWith("filter[", StringComparison.Ordinal)
+        && key.EndsWith(']');
 
     private static FilterOperator ParseFilterOperator(
         string operatorStr,
@@ -72,7 +74,7 @@ public static class JsonApiFilterParser
             "isnull" => FilterOperator.IsNull,
             "isnotnull" => FilterOperator.IsNotNull,
             _ => strictValidation
-                ? throw JsonApiErrors.InvalidFilterOperator(operatorStr, s_validOperators)
+                ? throw JsonApiErrors.InvalidFilterOperator(operatorStr, _validOperators)
                 : FilterOperator.Eq,
         };
     }
@@ -159,7 +161,9 @@ public static class JsonApiFilterParser
     )
     {
         string prefix = $"filter[{groupName}][";
-        var groupKeys = request.Query.Keys.Where(k => k.StartsWith(prefix)).ToList();
+        var groupKeys = request
+            .Query.Keys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal))
+            .ToList();
 
         if (groupKeys.Count == 0)
             return;

@@ -53,18 +53,18 @@ public class IncludePattern
         }
     }
 
-    private PatternType DetermineWildcardType(string pattern)
+    private static PatternType DetermineWildcardType(string pattern)
     {
         if (pattern == "*")
             return PatternType.TopLevelWildcard;
 
-        if (pattern.EndsWith(".*"))
+        if (pattern.EndsWith(".*", StringComparison.Ordinal))
             return PatternType.SingleLevelWildcard;
 
         return PatternType.ComplexWildcard;
     }
 
-    private Regex CompileWildcardPattern(string pattern)
+    private static Regex CompileWildcardPattern(string pattern)
     {
         // Escape special regex characters except *
         var escapedPattern = Regex.Escape(pattern).Replace("\\*", ".*");
@@ -75,7 +75,7 @@ public class IncludePattern
             return new Regex("^[^.]+$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
         }
 
-        if (pattern.EndsWith(".*"))
+        if (pattern.EndsWith(".*", StringComparison.Ordinal))
         {
             // Single-level wildcard: "author.*" matches "author.posts" but not "author.posts.comments"
             var prefix = pattern[..^2]; // Remove ".*"

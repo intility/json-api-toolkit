@@ -53,7 +53,11 @@ public class ArticlesController(ContractDbContext db) : JsonApiController
         db.Articles.Add(article);
         await db.SaveChangesAsync();
 
-        return JsonApiCreated(article, ResourceType, article.Id.ToString());
+        return JsonApiCreated(
+            article,
+            ResourceType,
+            article.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)
+        );
     }
 
     [HttpPatch("{id:int}")]

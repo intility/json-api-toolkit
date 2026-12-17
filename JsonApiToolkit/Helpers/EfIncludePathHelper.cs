@@ -10,7 +10,7 @@ namespace JsonApiToolkit.Helpers;
 /// </summary>
 public static class EfIncludePathHelper
 {
-    private static readonly ConcurrentDictionary<(Type, string), string> s_includePathCache = new();
+    private static readonly ConcurrentDictionary<(Type, string), string> _includePathCache = new();
 
     /// <summary>
     /// Maps include paths to CLR property names for the given type.
@@ -25,9 +25,7 @@ public static class EfIncludePathHelper
         return includePaths
             .Where(p => !string.IsNullOrWhiteSpace(p))
             .Select(path =>
-                s_includePathCache.GetOrAdd((type, path), key =>
-                    MapSinglePath(key.Item1, key.Item2)
-                )
+                _includePathCache.GetOrAdd((type, path), key => MapSinglePath(key.Item1, key.Item2))
             )
             .ToList();
     }
