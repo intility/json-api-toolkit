@@ -48,20 +48,6 @@ public static class QueryComplexityAnalyzer
             );
         }
 
-        // Check filter depth
-#pragma warning disable CS0618
-        int maxDepth = GetMaxDepth(filterGroup);
-        if (maxDepth > options.MaxFilterDepth)
-        {
-            throw JsonApiErrors.QueryTooComplex(
-                "filter nesting depth",
-                options.MaxFilterDepth,
-                maxDepth,
-                "JsonApiOptions.MaxFilterDepth"
-            );
-        }
-#pragma warning restore CS0618
-
         // Check filter value lengths
         ValidateFilterValueLengths(filterGroup, options.MaxFilterValueLength);
     }
@@ -117,17 +103,6 @@ public static class QueryComplexityAnalyzer
             count += CountGroups(nested);
         }
         return count;
-    }
-
-    /// <summary>
-    /// Gets the maximum nesting depth of filter groups.
-    /// </summary>
-    public static int GetMaxDepth(FilterGroup group, int currentDepth = 1)
-    {
-        if (group.Groups.Count == 0)
-            return currentDepth;
-
-        return group.Groups.Select(nested => GetMaxDepth(nested, currentDepth + 1)).Max();
     }
 
     private static void ValidateFilterValueLengths(FilterGroup group, int maxLength)

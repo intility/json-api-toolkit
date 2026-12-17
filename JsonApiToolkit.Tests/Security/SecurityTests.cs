@@ -1,5 +1,3 @@
-#pragma warning disable CS0618
-
 using System.Net;
 using System.Text.Json;
 using JsonApiToolkit.Configuration;
@@ -198,98 +196,6 @@ public class SecurityTests : IDisposable
 
     #endregion
 
-    #region Filter Depth Limit Tests
-
-    [Fact]
-    public void Validate_WithDepth5_ExceedsDefaultLimit_ThrowsBadRequest()
-    {
-        var options = new JsonApiOptions(); // Default MaxFilterDepth = 3
-
-        var parameters = new QueryParameters
-        {
-            Filter = new FilterGroup
-            {
-                Groups =
-                [
-                    new FilterGroup
-                    {
-                        Groups =
-                        [
-                            new FilterGroup
-                            {
-                                Groups =
-                                [
-                                    new FilterGroup
-                                    {
-                                        Groups =
-                                        [
-                                            new FilterGroup
-                                            {
-                                                Filters =
-                                                [
-                                                    new FilterParameter
-                                                    {
-                                                        Field = "deep",
-                                                        Value = "value",
-                                                    },
-                                                ],
-                                            },
-                                        ],
-                                    },
-                                ],
-                            },
-                        ],
-                    },
-                ],
-            },
-        };
-
-        var exception = Assert.Throws<JsonApiBadRequestException>(() =>
-            QueryComplexityAnalyzer.Validate(parameters, options)
-        );
-
-        Assert.Contains("nesting depth", exception.Message);
-        Assert.Contains("JsonApiOptions.MaxFilterDepth", exception.Message);
-    }
-
-    [Fact]
-    public void Validate_WithDepthAtLimit_DoesNotThrow()
-    {
-        var options = new JsonApiOptions { MaxFilterDepth = 3 };
-
-        // Depth 3: root -> level1 -> level2
-        var parameters = new QueryParameters
-        {
-            Filter = new FilterGroup
-            {
-                Groups =
-                [
-                    new FilterGroup
-                    {
-                        Groups =
-                        [
-                            new FilterGroup
-                            {
-                                Filters =
-                                [
-                                    new FilterParameter { Field = "level2", Value = "value" },
-                                ],
-                            },
-                        ],
-                    },
-                ],
-            },
-        };
-
-        var exception = Record.Exception(() =>
-            QueryComplexityAnalyzer.Validate(parameters, options)
-        );
-
-        Assert.Null(exception);
-    }
-
-    #endregion
-
     #region Filter Value Length Limit Tests
 
     [Fact]
@@ -456,7 +362,6 @@ public class SecurityTests : IDisposable
         {
             MaxFilters = 200,
             MaxFilterGroups = 50,
-            MaxFilterDepth = 10,
             MaxFilterValueLength = 5000,
             MaxIncludeDepth = 10,
         };
@@ -486,7 +391,6 @@ public class SecurityTests : IDisposable
         {
             MaxFilters = int.MaxValue,
             MaxFilterGroups = int.MaxValue,
-            MaxFilterDepth = int.MaxValue,
             MaxFilterValueLength = int.MaxValue,
             MaxIncludeDepth = int.MaxValue,
         };
@@ -520,7 +424,6 @@ public class SecurityTests : IDisposable
         {
             MaxFilters = 1,
             MaxFilterGroups = 0,
-            MaxFilterDepth = 1,
             MaxIncludeDepth = 1,
         };
 
@@ -696,7 +599,7 @@ public class SecurityTests : IDisposable
     [Fact]
     public void StressTest_DeeplyNestedGroups_DoesNotCauseStackOverflow()
     {
-        var options = new JsonApiOptions { MaxFilterDepth = 100, MaxFilterGroups = 100 };
+        var options = new JsonApiOptions { MaxFilterGroups = 100 };
 
         // Create 50 levels of nesting
         FilterGroup deepGroup = new()
