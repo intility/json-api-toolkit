@@ -657,4 +657,84 @@ public class SortingHandlerTests
     }
 
     #endregion
+
+    #region WithIdTieBreaker
+
+    [Fact]
+    public void WithIdTieBreaker_NoSort_ReturnsSortById()
+    {
+        var result = SortingHandler.WithIdTieBreaker<TestEntity>(null);
+
+        var sort = Assert.Single(result);
+        Assert.Equal("Id", sort.Field);
+        Assert.False(sort.IsDescending);
+    }
+
+    [Fact]
+    public void WithIdTieBreaker_SortByTiedField_AppendsIdLast()
+    {
+        var sort = new List<SortParameter>
+        {
+            new() { Field = "Name", IsDescending = true },
+        };
+
+        var result = SortingHandler.WithIdTieBreaker<TestEntity>(sort);
+
+        Assert.Equal(2, result.Count);
+        Assert.Equal("Name", result[0].Field);
+        Assert.True(result[0].IsDescending);
+        Assert.Equal("Id", result[1].Field);
+        Assert.False(result[1].IsDescending);
+    }
+
+    [Fact]
+    public void WithIdTieBreaker_AlreadySortsById_ReturnsSortUnchanged()
+    {
+        var sort = new List<SortParameter>
+        {
+            new() { Field = "Name" },
+            new() { Field = "id", IsDescending = true },
+        };
+
+        var result = SortingHandler.WithIdTieBreaker<TestEntity>(sort);
+
+        Assert.Same(sort, result);
+    }
+
+    [Fact]
+    public void WithIdTieBreaker_TypeWithoutId_ReturnsSortUnchanged()
+    {
+        var sort = new List<SortParameter> { new() { Field = "Name" } };
+
+        var result = SortingHandler.WithIdTieBreaker<NoIdEntity>(sort);
+
+        Assert.Same(sort, result);
+    }
+
+    private sealed class NoIdEntity
+    {
+        public string Name { get; set; } = string.Empty;
+    }
+
+    [Fact]
+    public void WithIdTieBreaker_IdNamedTypeNameId_AppendsThatProperty()
+    {
+        var sort = new List<SortParameter> { new() { Field = "Name" } };
+
+        var result = SortingHandler.WithIdTieBreaker<PrefixedIdEntity>(sort);
+
+        Assert.Equal(2, result.Count);
+        Assert.Equal("Name", result[0].Field);
+        Assert.Equal("PrefixedIdEntityId", result[1].Field);
+        Assert.False(result[1].IsDescending);
+    }
+
+    private sealed class PrefixedIdEntity
+    {
+        public Guid PrefixedIdEntityId { get; set; }
+
+        public string Name { get; set; } = string.Empty;
+    }
+
+    #endregion
 }
