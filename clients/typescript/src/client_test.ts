@@ -72,6 +72,16 @@ Deno.test('list', async (t) => {
     assertEquals(await todos.list(), { data: [hydratedTodo], pagination });
   });
 
+  await t.step('200 with data null returns data null', async () => {
+    const { todos } = setup(() => jsonResponse(200, { data: null }));
+    assertEquals(await todos.list() as unknown, { data: null });
+  });
+
+  await t.step('2xx with empty body returns data null', async () => {
+    const { todos } = setup(() => new Response('', { status: 200 }));
+    assertEquals(await todos.list() as unknown, { data: null });
+  });
+
   await t.step('throws JsonApiRequestError on non-2xx', async () => {
     const { todos } = setup(() =>
       jsonResponse(404, {
@@ -164,6 +174,16 @@ Deno.test('writes', async (t) => {
     assertEquals(req.method, 'PATCH');
     assertEquals(req.url, 'https://api.test/todos/1');
     assertEquals(await req.json(), { completed: true });
+  });
+
+  await t.step('post resolves on 204', async () => {
+    const { todos } = setup(() => new Response(null, { status: 204 }));
+    assertEquals(await todos.post({ title: 'a' }), null);
+  });
+
+  await t.step('patch resolves on 204', async () => {
+    const { todos } = setup(() => new Response(null, { status: 204 }));
+    assertEquals(await todos.patch('1', { completed: true }), null);
   });
 
   await t.step('delete sends no body and resolves void on 204', async () => {
