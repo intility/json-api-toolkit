@@ -1,5 +1,4 @@
 [tools]
-dotnet = "10.0.201"
 pnpm = "11"
 just = "1"
 lefthook = "2"
@@ -8,4 +7,4 @@ lefthook = "2"
 _.path = ["{{config_root}}/clients/typescript/node_modules/.bin"]
 
 [settings]
-idiomatic_version_file_enable_tools = ["node"]
+idiomatic_version_file_enable_tools = ["node", "dotnet"]

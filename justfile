@@ -45,7 +45,7 @@ setup-ts:
 docs:
     #!/usr/bin/env bash
     set -euo pipefail
-    dotnet build JsonApiToolkit/JsonApiToolkit.csproj -c Release -o JsonApiToolkit/bin/docs
+    dotnet build JsonApiToolkit/JsonApiToolkit.csproj -c Release --framework net11.0 -o JsonApiToolkit/bin/docs
     dotnet tool install -g Intility.DotnetApiDocs --version 0.1.5
     dotnet-api-docs --input JsonApiToolkit/bin/docs --output docs/api --strict
     uv venv --allow-existing
@@ -127,12 +127,12 @@ build-ts:
 test-contract:
     #!/usr/bin/env bash
     set -euo pipefail
-    dotnet build {{sample}} --configuration Release
+    dotnet build {{sample}} --configuration Release --framework net10.0
     ASPNETCORE_URLS=http://localhost:5198 \
-        dotnet run --project {{sample}} --configuration Release --no-build &
+        dotnet run --project {{sample}} --configuration Release --framework net10.0 --no-build &
     default_pid=$!
     JSONAPI_STRICT=true ASPNETCORE_URLS=http://localhost:5199 \
-        dotnet run --project {{sample}} --configuration Release --no-build &
+        dotnet run --project {{sample}} --configuration Release --framework net10.0 --no-build &
     strict_pid=$!
     trap 'kill $default_pid $strict_pid 2>/dev/null || true' EXIT
 
@@ -156,7 +156,7 @@ typegen *args:
     #!/usr/bin/env bash
     set -euo pipefail
     dotnet build JsonApiToolkit.TypeGen --configuration Release
-    dotnet build {{sample}} --configuration Release
+    dotnet build {{sample}} --configuration Release --framework net10.0
     dotnet run --project JsonApiToolkit.TypeGen --configuration Release --no-build -- \
         --assembly {{sample}}/bin/Release/net10.0/ContractApi.dll \
         --out {{sample}}/api-types.gen.ts \

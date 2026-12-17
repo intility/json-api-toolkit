@@ -36,7 +36,55 @@ jobs:
               - '.config/**'
               - '.github/workflows/ci-cd.yml'
 
-  build-and-test:
+  test:
+    name: Test (${{ matrix.tfm }})
+    needs: changes
+    if: needs.changes.outputs.dotnet == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        tfm: [net10.0, net11.0]
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            **/*.csproj
+            **/Directory.Packages.props
+
+      - name: Setup .NET 10 SDK
+        if: matrix.tfm == 'net10.0'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: |
+          dotnet restore JsonApiToolkit.Tests/JsonApiToolkit.Tests.csproj
+          if [[ "${{ matrix.tfm }}" == "net10.0" ]]; then
+            dotnet restore JsonApiToolkit.TypeGen.Tests/JsonApiToolkit.TypeGen.Tests.csproj
+          fi
+
+      - name: Test
+        run: dotnet test JsonApiToolkit.Tests/JsonApiToolkit.Tests.csproj
+          --configuration Release --framework ${{ matrix.tfm }}
+          --verbosity normal --no-restore
+
+      - name: Test TypeGen
+        if: matrix.tfm == 'net10.0'
+        run: dotnet test JsonApiToolkit.TypeGen.Tests/JsonApiToolkit.TypeGen.Tests.csproj
+          --configuration Release --no-restore
+
+  quality:
+    name: Format and Typegen
     needs: changes
     if: needs.changes.outputs.dotnet == 'true'
     runs-on: ubuntu-latest
@@ -49,11 +97,16 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json
           cache: true
           cache-dependency-path: |
             **/*.csproj
             **/Directory.Packages.props
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
 
       - name: Restore
         run: dotnet restore
@@ -63,13 +116,10 @@ jobs:
           dotnet tool restore
           dotnet csharpier check .
 
-      - name: Test
-        run: dotnet test --configuration Release --verbosity normal --no-restore
-
       - name: Typegen drift check
         run: |
           dotnet build JsonApiToolkit.TypeGen --configuration Release
-          dotnet build samples/ContractApi --configuration Release
+          dotnet build samples/ContractApi --configuration Release --framework net10.0
           dotnet run --project JsonApiToolkit.TypeGen --configuration Release --no-build -- \
             --assembly samples/ContractApi/bin/Release/net10.0/ContractApi.dll \
             --out samples/ContractApi/api-types.gen.ts \
@@ -79,13 +129,13 @@ jobs:
     name: Build and Test
     runs-on: ubuntu-latest
     if: always() && github.event_name == 'pull_request'
-    needs: [build-and-test]
+    needs: [test, quality]
     steps:
       - name: Check result
         run: |
-          result="${{ needs.build-and-test.result }}"
-          if [[ "$result" == "success" || "$result" == "skipped" ]]; then exit 0; fi
-          exit 1
+          for result in "${{ needs.test.result }}" "${{ needs.quality.result }}"; do
+            if [[ "$result" != "success" && "$result" != "skipped" ]]; then exit 1; fi
+          done
 
   publish:
     if: github.event_name == 'release' && !startsWith(github.event.release.tag_name, 'typescript-')
@@ -100,7 +150,7 @@ jobs:
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json
           cache: true
           cache-dependency-path: |
             **/*.csproj
