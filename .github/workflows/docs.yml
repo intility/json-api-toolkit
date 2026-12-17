@@ -74,8 +74,8 @@ jobs:
       - name: Build library (for API XML docs)
         env:
           NUGET_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: dotnet build JsonApiToolkit/JsonApiToolkit.csproj -c Release -o
-          JsonApiToolkit/bin/docs
+        run: dotnet build JsonApiToolkit/JsonApiToolkit.csproj -c Release
+          --framework net11.0 -o JsonApiToolkit/bin/docs
 
       - name: Install Intility.DotnetApiDocs
         env:
