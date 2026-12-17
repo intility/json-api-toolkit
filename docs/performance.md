@@ -2,13 +2,10 @@
 
 ## Database Projection
 
-By default, `JsonApiQueryAsync` loads full entities from the database and applies sparse fieldset
-filtering in memory. For entities with many columns or large JSON blob properties, this means
-unnecessary data is transferred from the database even when the client only needs a few fields.
+By default, `JsonApiQueryAsync` loads full entities from the database and applies sparse fieldset filtering in memory.
+For entities with many columns or large JSON blob properties, this means unnecessary data is transferred from the database even when the client only needs a few fields.
 
-**Database projection** solves this: when `fields[type]` is specified and projection is enabled,
-the toolkit generates a `Select()` expression at runtime that tells EF Core to fetch only the
-requested columns.
+**Database projection** solves this: when `fields[type]` is specified and projection is enabled, the toolkit generates a `Select()` expression at runtime that tells EF Core to fetch only the requested columns.
 
 ### Enabling projection
 
@@ -28,8 +25,7 @@ When a request includes `fields[type]=field1,field2`:
 - Only the requested scalar attributes are fetched from the database.
 - The `id` column is always included.
 - Navigation properties are included only when referenced by `include=`.
-  Navigation properties **not** in `include=` are excluded from the projection, so EF Core
-  skips the corresponding JOINs entirely.
+  Navigation properties **not** in `include=` are excluded from the projection, so EF Core skips the corresponding JOINs entirely.
 
 ### Example
 
@@ -49,23 +45,21 @@ Without projection, all columns from `Articles` would be selected.
 
 ### JSON blob columns
 
-Owned entities stored as JSON columns (EF Core 7+) are particularly expensive because the
-entire JSON blob is always deserialized. With projection, if the blob's properties are not in
-`fields[type]`, the column is excluded from the `SELECT` entirely.
+Owned entities stored as JSON columns (EF Core 7+) are particularly expensive because the entire JSON blob is always deserialized.
+With projection, if the blob's properties are not in `fields[type]`, the column is excluded from the `SELECT` entirely.
 
 ### Fallback behavior
 
-If projection fails for any reason (e.g., unsupported EF Core provider behavior), the toolkit
-logs a warning and falls back to loading the full entity. No error is returned to the client.
+If projection fails for any reason (e.g., unsupported EF Core provider behavior), the toolkit logs a warning and falls back to loading the full entity.
+No error is returned to the client.
 
 ### Limitations
 
-- **NativeAOT**: Not compatible. Projection uses `Reflection.Emit` to generate types at runtime,
-  which is unavailable in NativeAOT builds. Keep `EnableDatabaseProjection = false` (the default)
-  when targeting NativeAOT.
+- **NativeAOT**: Not compatible.
+  Projection uses `Reflection.Emit` to generate types at runtime, which is unavailable in NativeAOT builds.
+  Keep `EnableDatabaseProjection = false` (the default) when targeting NativeAOT.
 - **Included entity projection**: Related entities loaded via `include=` are still fetched in full.
   Only the primary resource's columns are projected.
-- **EF Core provider**: Requires a SQL-translating EF Core provider (SQL Server, PostgreSQL,
-  SQLite, etc.). The in-memory provider evaluates projections in memory, so there is no SQL
-  benefit in unit tests, but behavior is identical.
+- **EF Core provider**: Requires a SQL-translating EF Core provider (SQL Server, PostgreSQL, SQLite, etc.).
+  The in-memory provider evaluates projections in memory, so there is no SQL benefit in unit tests, but behavior is identical.
 
