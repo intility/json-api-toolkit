@@ -1,3 +1,4 @@
+using System.Reflection;
 using JsonApiToolkit.Configuration;
 using JsonApiToolkit.Extensions;
 using JsonApiToolkit.Extensions.Projection;
@@ -613,6 +614,12 @@ public abstract class JsonApiController : ControllerBase
                 return Ok(projectedDocument);
             }
             catch (Exception ex)
+                when (ex
+                        is InvalidOperationException
+                            or TargetInvocationException
+                            or ArgumentException
+                            or NotSupportedException
+                )
             {
                 Logger.LogWarning(
                     ex,

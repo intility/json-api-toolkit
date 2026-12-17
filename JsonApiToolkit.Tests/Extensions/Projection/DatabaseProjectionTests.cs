@@ -9,6 +9,7 @@ using JsonApiToolkit.Models.Documents;
 using JsonApiToolkit.Models.Resources;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
@@ -373,6 +374,49 @@ public class DatabaseProjectionIntegrationTests : IDisposable
     {
         _client.Dispose();
         _host.Dispose();
+    }
+}
+
+public class DatabaseProjectionCancellationTests
+{
+    [Fact]
+    public async Task JsonApiQueryAsync_WhenRequestCancelledDuringProjection_ThrowsOperationCanceled()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddJsonApiToolkit(options => options.EnableDatabaseProjection = true);
+        using ServiceProvider provider = services.BuildServiceProvider();
+        using IServiceScope scope = provider.CreateScope();
+
+        var dbOptions = new DbContextOptionsBuilder<ProjTestDbContext>()
+            .UseInMemoryDatabase($"ProjCancelTestDb_{Guid.NewGuid()}")
+            .Options;
+        using var db = new ProjTestDbContext(dbOptions);
+        db.Articles.Add(
+            new ProjTestArticle
+            {
+                Id = 1,
+                Title = "First",
+                Body = "Body",
+            }
+        );
+        await db.SaveChangesAsync();
+
+        var controller = new CancelProjectionController(db);
+        var httpContext = new DefaultHttpContext { RequestServices = scope.ServiceProvider };
+        httpContext.Request.Scheme = "https";
+        httpContext.Request.Host = new HostString("api.example.com");
+        httpContext.Request.Path = "/api/proj-articles";
+        httpContext.Request.QueryString = new QueryString("?fields[articles]=title");
+        httpContext.RequestAborted = new CancellationToken(canceled: true);
+        controller.ControllerContext = new ControllerContext { HttpContext = httpContext };
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => controller.GetAsync());
+    }
+
+    private sealed class CancelProjectionController(ProjTestDbContext db) : JsonApiController
+    {
+        public Task<IActionResult> GetAsync() => JsonApiQueryAsync(db.Articles, "articles");
     }
 }
 
