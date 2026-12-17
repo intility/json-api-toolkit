@@ -196,4 +196,13 @@ describe("adapter surface", () => {
     await todos.get("1", { params });
     expect(lastRequest().url).toEqual(`https://api.test/todos/1?${params}`);
   });
+
+  it("strips slashes from baseUrl and path", async () => {
+    const { fetch: f, lastRequest } = fakeFetch(() => jsonResponse(200, { data: [] }));
+    const client = createJsonApiClient({ baseUrl: "https://api.test///", fetch: f });
+    const todos = client.resource<Todo>("///todos///");
+    expect(todos.path).toEqual("todos");
+    await todos.list();
+    expect(lastRequest().url).toEqual("https://api.test/todos");
+  });
 });

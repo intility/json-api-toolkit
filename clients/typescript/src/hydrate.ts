@@ -10,9 +10,9 @@ import type {
 type IncludedMap = Record<string, Record<string, JsonApiResource>>;
 
 function buildIncludedMap(included: JsonApiResource[] = []): IncludedMap {
-  const map: IncludedMap = {};
+  const map: IncludedMap = Object.create(null);
   for (const res of included) {
-    (map[res.type] ??= {})[res.id] = res;
+    (map[res.type] ??= Object.create(null))[res.id] = res;
   }
   return map;
 }
@@ -52,7 +52,9 @@ function hydrateOne<T>(
         : null;
   }
 
-  const descriptor = descriptors[resource.type];
+  const descriptor = Object.hasOwn(descriptors, resource.type)
+    ? descriptors[resource.type]
+    : undefined;
   if (descriptor) {
     for (const name of [...descriptor.attributes, ...descriptor.toOne]) {
       out[name] ??= null;
