@@ -28,6 +28,8 @@ namespace JsonApiToolkit.Controllers;
 [ServiceFilter(typeof(JsonApiExceptionFilter))]
 public abstract class JsonApiController : ControllerBase
 {
+    internal const string QueryParametersItemKey = "JsonApiToolkit.QueryParameters";
+
     /// <summary>
     /// Gets the logger instance.
     /// </summary>
@@ -51,7 +53,17 @@ public abstract class JsonApiController : ControllerBase
     /// </summary>
     protected QueryParameters GetJsonApiQueryParameters()
     {
-        return QueryParser.Parse(Request);
+        if (
+            HttpContext.Items.TryGetValue(QueryParametersItemKey, out object? cached)
+            && cached is QueryParameters parameters
+        )
+        {
+            return parameters;
+        }
+
+        QueryParameters parsed = QueryParser.Parse(Request);
+        HttpContext.Items[QueryParametersItemKey] = parsed;
+        return parsed;
     }
 
     /// <summary>

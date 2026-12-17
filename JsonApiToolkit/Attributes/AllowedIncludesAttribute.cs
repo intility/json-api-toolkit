@@ -1,9 +1,11 @@
+using JsonApiToolkit.Controllers;
 using JsonApiToolkit.Models.Errors;
 using JsonApiToolkit.Models.Validation;
-using JsonApiToolkit.Parsing;
+using JsonApiToolkit.Services;
 using JsonApiToolkit.Validation;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace JsonApiToolkit.Attributes;
@@ -61,7 +63,9 @@ public class AllowedIncludesAttribute : ActionFilterAttribute
             context.HttpContext.RequestServices.GetService(
                 typeof(ILogger<AllowedIncludesAttribute>)
             ) as ILogger<AllowedIncludesAttribute>;
-        var queryParams = JsonApiQueryParser.Parse(request, logger);
+        var parser = context.HttpContext.RequestServices.GetRequiredService<IJsonApiQueryParser>();
+        var queryParams = parser.Parse(request);
+        context.HttpContext.Items[JsonApiController.QueryParametersItemKey] = queryParams;
 
         // Validate includes
         if (queryParams.Include != null && queryParams.Include.Count > 0)
