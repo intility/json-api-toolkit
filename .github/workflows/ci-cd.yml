@@ -130,6 +130,7 @@ jobs:
     runs-on: ubuntu-latest
     if: always() && github.event_name == 'pull_request'
     needs: [test, quality]
+    permissions: {}
     steps:
       - name: Check result
         run: |
