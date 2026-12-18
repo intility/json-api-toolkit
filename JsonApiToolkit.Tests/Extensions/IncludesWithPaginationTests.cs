@@ -2,6 +2,9 @@ using JsonApiToolkit.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
 
+// These tests cover ApplyIncludesSingleQuery until it is removed in the next major version.
+#pragma warning disable CS0618
+
 namespace JsonApiToolkit.Tests.Extensions;
 
 /// <summary>
