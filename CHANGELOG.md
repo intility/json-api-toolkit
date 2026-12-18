@@ -1,5 +1,56 @@
 # Changelog
 
+## [3.0.0](https://github.com/intility/json-api-toolkit/compare/v2.4.0...v3.0.0) (2026-12-18)
+
+
+### ⚠ BREAKING CHANGES
+
+* **config:** remove obsolete MaxFilterDepth option ([#289](https://github.com/intility/json-api-toolkit/issues/289))
+* dual-target net10.0 and net11.0 ([#281](https://github.com/intility/json-api-toolkit/issues/281))
+
+### Bug Fixes
+
+* **controller:** set explicit order on json api exception filter ([#287](https://github.com/intility/json-api-toolkit/issues/287)) ([9ac593f](https://github.com/intility/json-api-toolkit/commit/9ac593f57d5e01a2d5b0e36143652eeb4f472252)), closes [#165](https://github.com/intility/json-api-toolkit/issues/165)
+* **parsing:** make filter separator private and immutable ([#270](https://github.com/intility/json-api-toolkit/issues/270)) ([1569281](https://github.com/intility/json-api-toolkit/commit/1569281e4818facdaac1931d4b1693b6f6cbe051)), closes [#133](https://github.com/intility/json-api-toolkit/issues/133)
+* **projection:** narrow catch-all in TryApplyDatabaseProjectionAsync ([#271](https://github.com/intility/json-api-toolkit/issues/271)) ([64e488c](https://github.com/intility/json-api-toolkit/commit/64e488cd6e13e822eac6bacbb6a364f8d5152610)), closes [#135](https://github.com/intility/json-api-toolkit/issues/135)
+* **query:** use DI parser in AllowedIncludes attribute ([#266](https://github.com/intility/json-api-toolkit/issues/266)) ([eb19bad](https://github.com/intility/json-api-toolkit/commit/eb19bade59c6db41b7cab1e7c080364837f8a4a7)), closes [#134](https://github.com/intility/json-api-toolkit/issues/134)
+* **security:** resolve code scanning alerts ([#294](https://github.com/intility/json-api-toolkit/issues/294)) ([d7237e2](https://github.com/intility/json-api-toolkit/commit/d7237e2932cc9b60fabea44259a295b29e55cf2f))
+* **security:** resolve security alerts ([#291](https://github.com/intility/json-api-toolkit/issues/291)) ([0ffac7a](https://github.com/intility/json-api-toolkit/commit/0ffac7a3a45d5dd864a5045861afc96c0098688b))
+
+
+### Performance Improvements
+
+* **querying:** match id tie-breaker direction to sort ([#295](https://github.com/intility/json-api-toolkit/issues/295)) ([38b48f8](https://github.com/intility/json-api-toolkit/commit/38b48f82e0b3eebf38b499dc6d8ad6d4c36e6a6b))
+
+
+### Code Refactoring
+
+* **config:** remove obsolete MaxFilterDepth option ([#289](https://github.com/intility/json-api-toolkit/issues/289)) ([b7fc34f](https://github.com/intility/json-api-toolkit/commit/b7fc34fc2f408c01d5797e3e8c10272f6ec5e8d6)), closes [#283](https://github.com/intility/json-api-toolkit/issues/283)
+
+
+### Documentation
+
+* unwrap remaining docs pages to one sentence per line ([#285](https://github.com/intility/json-api-toolkit/issues/285)) ([a19c933](https://github.com/intility/json-api-toolkit/commit/a19c933d8bb45a11cf2cd72825313ac48d56a00e))
+
+
+### Build System
+
+* Bump the nuget group with 1 update ([#293](https://github.com/intility/json-api-toolkit/issues/293)) ([4c7f4ab](https://github.com/intility/json-api-toolkit/commit/4c7f4ab795381227274820f3e5009f17c055297b))
+* **deps:** Bump dotnet-sdk from 11.0.100 to 11.0.101 in the dotnet-sdk group across 1 directory ([#292](https://github.com/intility/json-api-toolkit/issues/292)) ([992df32](https://github.com/intility/json-api-toolkit/commit/992df324a87f92f44467aafc818028c63d6ef4b5))
+* **deps:** migrate to central package management ([#280](https://github.com/intility/json-api-toolkit/issues/280)) ([7b8a37f](https://github.com/intility/json-api-toolkit/commit/7b8a37fc28a5f3518298876d46fedea55d78e081)), closes [#136](https://github.com/intility/json-api-toolkit/issues/136)
+* dual-target net10.0 and net11.0 ([#281](https://github.com/intility/json-api-toolkit/issues/281)) ([f8b86e8](https://github.com/intility/json-api-toolkit/commit/f8b86e8247cd04bb6d917a3fdc191475ee66d039))
+* enable analyzers and warnings as errors ([#273](https://github.com/intility/json-api-toolkit/issues/273)) ([84c9b98](https://github.com/intility/json-api-toolkit/commit/84c9b980900ca81e1aa5c83c82494f0308177b1f)), closes [#140](https://github.com/intility/json-api-toolkit/issues/140)
+* **typescript:** migrate client from deno to vite+ ([#276](https://github.com/intility/json-api-toolkit/issues/276)) ([7361914](https://github.com/intility/json-api-toolkit/commit/7361914da8cc6ebe2222ee09f3e1bc6d6bb2bf0c)), closes [#243](https://github.com/intility/json-api-toolkit/issues/243)
+
+
+### CI
+
+* **deps:** Bump the github-actions group across 1 directory with 4 updates ([#278](https://github.com/intility/json-api-toolkit/issues/278)) ([035179d](https://github.com/intility/json-api-toolkit/commit/035179d4014bcfca5ea252b966f9026bc9e25dc1))
+* **docs:** install .NET 10 SDK for dotnet-api-docs ([#290](https://github.com/intility/json-api-toolkit/issues/290)) ([08c7a61](https://github.com/intility/json-api-toolkit/commit/08c7a6153e82bc318bf300c807bc38f4d28378b5))
+* enable NuGet caching in workflows ([#269](https://github.com/intility/json-api-toolkit/issues/269)) ([8236dee](https://github.com/intility/json-api-toolkit/commit/8236dee9ae2c3c8f8fe97b73e2adf68d3044b20e)), closes [#137](https://github.com/intility/json-api-toolkit/issues/137)
+* pin typegen snapshot to the same-run toolkit version ([#288](https://github.com/intility/json-api-toolkit/issues/288)) ([79b2a44](https://github.com/intility/json-api-toolkit/commit/79b2a440e8c2a6b98513b5c32330e7d6eddf413b)), closes [#282](https://github.com/intility/json-api-toolkit/issues/282)
+* **workflows:** move permissions from workflow to job level ([#286](https://github.com/intility/json-api-toolkit/issues/286)) ([e6dd50a](https://github.com/intility/json-api-toolkit/commit/e6dd50aed8e2468f766559be9160d7bf328a3042)), closes [#138](https://github.com/intility/json-api-toolkit/issues/138)
+
 ## [2.4.0](https://github.com/intility/json-api-toolkit/compare/v2.3.1...v2.4.0) (2026-12-17)
 
 
