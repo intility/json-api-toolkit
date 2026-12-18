@@ -89,7 +89,8 @@ public static class SortingHandler
     /// A unique last key gives pages a deterministic order when earlier keys have ties,
     /// and keeps EF Core split queries correlated. Returns a sort by the id when no sort
     /// was requested. The id resolves the same way as for serialization, so
-    /// "{TypeName}Id" and "*Id" properties are used.
+    /// "{TypeName}Id" and "*Id" properties are used. The id inherits the direction of the
+    /// last valid sort key so database indexes stay usable for descending sorts.
     /// </summary>
     public static List<SortParameter> WithIdTieBreaker<T>(List<SortParameter>? sortParameters)
     {
@@ -105,9 +106,13 @@ public static class SortingHandler
         if (alreadySortsById)
             return sortParameters!;
 
+        SortParameter? lastValidSort = sortParameters?.LastOrDefault(s =>
+            QueryHelpers.GetPropertyByJsonName(typeof(T), s.Field) != null
+        );
+
         var withTieBreaker = new List<SortParameter>(sortParameters ?? [])
         {
-            new() { Field = idProperty.Name, IsDescending = false },
+            new() { Field = idProperty.Name, IsDescending = lastValidSort?.IsDescending == true },
         };
         return withTieBreaker;
     }

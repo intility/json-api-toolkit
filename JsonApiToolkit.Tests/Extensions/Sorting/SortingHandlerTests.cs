@@ -671,7 +671,7 @@ public class SortingHandlerTests
     }
 
     [Fact]
-    public void WithIdTieBreaker_SortByTiedField_AppendsIdLast()
+    public void WithIdTieBreaker_SortByTiedField_AppendsIdLastWithSameDirection()
     {
         var sort = new List<SortParameter>
         {
@@ -684,7 +684,38 @@ public class SortingHandlerTests
         Assert.Equal("Name", result[0].Field);
         Assert.True(result[0].IsDescending);
         Assert.Equal("Id", result[1].Field);
+        Assert.True(result[1].IsDescending);
+    }
+
+    [Fact]
+    public void WithIdTieBreaker_SortByAscendingField_AppendsIdAscending()
+    {
+        var sort = new List<SortParameter>
+        {
+            new() { Field = "Name", IsDescending = false },
+        };
+
+        var result = SortingHandler.WithIdTieBreaker<TestEntity>(sort);
+
+        Assert.Equal(2, result.Count);
+        Assert.Equal("Id", result[1].Field);
         Assert.False(result[1].IsDescending);
+    }
+
+    [Fact]
+    public void WithIdTieBreaker_InvalidTrailingSort_UsesLastValidDirection()
+    {
+        var sort = new List<SortParameter>
+        {
+            new() { Field = "Name", IsDescending = false },
+            new() { Field = "missing", IsDescending = true },
+        };
+
+        var result = SortingHandler.WithIdTieBreaker<TestEntity>(sort);
+
+        Assert.Equal(3, result.Count);
+        Assert.Equal("Id", result[2].Field);
+        Assert.False(result[2].IsDescending);
     }
 
     [Fact]
