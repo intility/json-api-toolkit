@@ -15,6 +15,7 @@
     <PackageReference Include="coverlet.collector" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" />
     <PackageReference Include="moq" />
+    <PackageReference Include="Testcontainers.PostgreSql" />
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
   </ItemGroup>
@@ -22,11 +23,16 @@
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" />
+    <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" VersionOverride="11.0.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" VersionOverride="11.0.0" />
+    <PackageReference
+      Include="Npgsql.EntityFrameworkCore.PostgreSQL"
+      VersionOverride="11.0.0"
+    />
   </ItemGroup>
 
   <ItemGroup>

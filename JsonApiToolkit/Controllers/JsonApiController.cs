@@ -225,8 +225,7 @@ public abstract class JsonApiController : ControllerBase
         IQueryable<T> filteredQuery = ApplyFiltersAndIncludes(
             queryable,
             parameters,
-            mappedIncludes,
-            paginating: parameters.Pagination != null
+            mappedIncludes
         );
 
         // A unique last sort key keeps pages deterministic and split queries correlated.
@@ -322,8 +321,7 @@ public abstract class JsonApiController : ControllerBase
         IQueryable<T> processedQuery = ApplyFiltersAndIncludes(
             queryable,
             parameters,
-            mappedIncludes,
-            paginating: false
+            mappedIncludes
         );
 
         if (parameters.Sort?.Count > 0)
@@ -443,14 +441,10 @@ public abstract class JsonApiController : ControllerBase
         LogInvalidIncludes<T>(parameters, mappedIncludes);
     }
 
-    // When `paginating` is true, includes use single-query mode to avoid the
-    // EF Core warning/exception triggered by split-query + Skip/Take. Otherwise
-    // split-query is preferred to avoid cartesian explosion on collection includes.
     private IQueryable<T> ApplyFiltersAndIncludes<T>(
         IQueryable<T> queryable,
         QueryParameters parameters,
-        List<string> mappedIncludes,
-        bool paginating
+        List<string> mappedIncludes
     )
         where T : class
     {
@@ -486,15 +480,12 @@ public abstract class JsonApiController : ControllerBase
         }
         else if (mappedIncludes.Count > 0)
         {
-            filteredQuery = paginating
-                ? filteredQuery.ApplyIncludesSingleQuery(mappedIncludes)
-                : filteredQuery.ApplyIncludes(mappedIncludes);
+            filteredQuery = filteredQuery.ApplyIncludes(mappedIncludes);
 
             Logger.LogDebug(
-                "Applied {IncludeCount} includes for {EntityType} using {QueryType}",
+                "Applied {IncludeCount} includes for {EntityType}",
                 mappedIncludes.Count,
-                typeof(T).Name,
-                paginating ? "SingleQuery" : "SplitQuery"
+                typeof(T).Name
             );
         }
 

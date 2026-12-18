@@ -34,7 +34,7 @@ The toolkit emits:
 
 - **Information**: empty result explanations, complex queries (>20 filters), execution summaries.
 - **Warning**: invalid property/field names, parameter parsing issues, large unpaginated results (>1000), include mapping problems.
-- **Debug**: query summaries, include strategy (single vs split query), filter/sort/include/pagination details.
+- **Debug**: query summaries, filter/sort/include/pagination details.
 
 EF Core's `Microsoft.EntityFrameworkCore.Database.Command` logger at `Information` shows the actual SQL.
 
@@ -47,6 +47,10 @@ Malformed filter, sort, and include parameters are logged at warning level and s
 ### Filter on an aggregation DTO is ignored
 
 If you pass an anonymous projection or DTO to `JsonApiQueryAsync`, filters target the DTO's properties, not the source entity. A filter referencing a column the DTO doesn't expose is silently skipped. Use `BuildJsonApiQueryAsync` (or `ApplyFiltersOnly`) to filter the source `IQueryable` *before* aggregating. See [Building Custom Queries](build-query.md).
+
+### Includes run as one query
+
+The DbContext `QuerySplittingBehavior` controls includes. To change it for one query, call `AsSplitQuery()` or `AsSingleQuery()` on the `IQueryable`.
 
 ### Filtered include only works two levels deep
 

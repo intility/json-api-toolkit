@@ -55,9 +55,11 @@ public static class QueryableExtensions
     }
 
     /// <summary>
-    /// Applies EF Core Include() using AsSingleQuery() to prevent split query issues with pagination.
-    /// Forces single query with JOINs instead of separate queries.
+    /// Applies EF Core Include() using AsSingleQuery().
     /// </summary>
+    [Obsolete(
+        "Use ApplyIncludes. To keep one query, call AsSingleQuery() or set QuerySplittingBehavior.SingleQuery on the DbContext. ApplyIncludesSingleQuery will be removed in the next major version."
+    )]
     public static IQueryable<T> ApplyIncludesSingleQuery<T>(
         this IQueryable<T> query,
         List<string>? includePaths

@@ -27,11 +27,6 @@ public static class FilteredIncludeBuilder
         if (includePaths == null || includePaths.Count == 0)
             return query;
 
-        // Use single query mode to prevent EF Core split query correlation issues.
-        // Without this, filtered includes on one relationship can break other includes
-        // because EF Core's split query correlation logic fails with mixed filtered/unfiltered includes.
-        query = query.AsSingleQuery();
-
         var filtersByRelationship = includeFilters.ToDictionary(
             f => f.RelationshipPath,
             f => f.FilterGroup,

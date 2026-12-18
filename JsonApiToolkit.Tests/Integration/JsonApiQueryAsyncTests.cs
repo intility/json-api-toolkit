@@ -1158,6 +1158,7 @@ public class QueryTestArticle
     public QueryTestAuthor? Author { get; set; }
 
     public List<QueryTestComment> Comments { get; set; } = new();
+    public List<QueryTestTag> Tags { get; set; } = new();
 }
 
 public class QueryTestAuthor
@@ -1178,11 +1179,21 @@ public class QueryTestComment
     public QueryTestArticle? Article { get; set; }
 }
 
+public class QueryTestTag
+{
+    public int Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+
+    public int ArticleId { get; set; }
+    public QueryTestArticle? Article { get; set; }
+}
+
 public class QueryTestDbContext : DbContext
 {
     public DbSet<QueryTestArticle> Articles { get; set; } = null!;
     public DbSet<QueryTestAuthor> Authors { get; set; } = null!;
     public DbSet<QueryTestComment> Comments { get; set; } = null!;
+    public DbSet<QueryTestTag> Tags { get; set; } = null!;
 
     public QueryTestDbContext(DbContextOptions<QueryTestDbContext> options)
         : base(options) { }
@@ -1196,6 +1207,12 @@ public class QueryTestDbContext : DbContext
             .HasOne(c => c.Article)
             .WithMany(a => a.Comments)
             .HasForeignKey(c => c.ArticleId);
+
+        modelBuilder
+            .Entity<QueryTestTag>()
+            .HasOne(t => t.Article)
+            .WithMany(a => a.Tags)
+            .HasForeignKey(t => t.ArticleId);
     }
 }
 
@@ -1218,6 +1235,26 @@ public class QueryTestArticlesController : JsonApiController
     public async Task<IActionResult> GetArticlesAsync()
     {
         return await JsonApiQueryAsync(_context.Articles, "articles");
+    }
+
+    [HttpGet("build")]
+    public async Task<IActionResult> BuildArticlesAsync()
+    {
+        var result = await BuildJsonApiQueryAsync(
+            _context.Articles,
+            "articles",
+            includeCount: false
+        );
+        var articles = await result.Query.AsNoTracking().ToListAsync();
+
+        return Ok(
+            articles.Select(a => new
+            {
+                id = a.Id,
+                commentIds = a.Comments.Select(c => c.Id),
+                tagIds = a.Tags.Select(t => t.Id),
+            })
+        );
     }
 }
 
