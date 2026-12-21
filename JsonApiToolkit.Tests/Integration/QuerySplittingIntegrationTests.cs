@@ -139,10 +139,10 @@ public class QuerySplittingIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task BuildJsonApiQueryAsync_WithFilteredAndUnfilteredCollectionIncludes_SplitsQueryAsync()
     {
-        _postgres.Commands.Clear();
-
-        var response = await _client.GetAsync(
-            "/api/articles/build?include=comments,tags&filter[comments][text][eq]=Keep"
+        HttpResponseMessage response = await QueryMetrics.MeasureAsync(_postgres.Commands, () =>
+            _client.GetAsync(
+                "/api/articles/build?include=comments,tags&filter[comments][text][eq]=Keep"
+            )
         );
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -172,10 +172,10 @@ public class QuerySplittingIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task JsonApiQueryAsync_WithPaginationAndIncludes_SplitsQueryAsync()
     {
-        _postgres.Commands.Clear();
-
-        var response = await _client.GetAsync(
-            "/api/articles?include=comments,tags&page[number]=1&page[size]=2&sort=id"
+        HttpResponseMessage response = await QueryMetrics.MeasureAsync(_postgres.Commands, () =>
+            _client.GetAsync(
+                "/api/articles?include=comments,tags&page[number]=1&page[size]=2&sort=id"
+            )
         );
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -205,10 +205,10 @@ public class QuerySplittingIntegrationTests : IAsyncLifetime
     [Fact]
     public async Task JsonApiQueryAsync_WithPaginationAndFilteredInclude_SplitsQueryAsync()
     {
-        _postgres.Commands.Clear();
-
-        var response = await _client.GetAsync(
-            "/api/articles?include=comments,tags&filter[comments][text][eq]=Keep&page[number]=1&page[size]=2&sort=id"
+        HttpResponseMessage response = await QueryMetrics.MeasureAsync(_postgres.Commands, () =>
+            _client.GetAsync(
+                "/api/articles?include=comments,tags&filter[comments][text][eq]=Keep&page[number]=1&page[size]=2&sort=id"
+            )
         );
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);

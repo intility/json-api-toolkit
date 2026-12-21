@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using JsonApiToolkit.Models.Documents;
 using JsonApiToolkit.Models.Resources;
 
@@ -20,8 +21,10 @@ public class PostgresScenarioTests : IClassFixture<PostgresScenarioHostFixture>
         PostgresScenarioHost host = _host;
         host.Commands.Clear();
 
-        HttpResponseMessage response = await host.Client.GetAsync(
-            "/api/scenario/articles?include=comments,tags,comments.author&sort=id"
+        HttpResponseMessage response = await QueryMetrics.MeasureAsync(host, () =>
+            host.Client.GetAsync(
+                "/api/scenario/articles?include=comments,tags,comments.author&sort=id"
+            )
         );
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -45,6 +48,82 @@ public class PostgresScenarioTests : IClassFixture<PostgresScenarioHostFixture>
         IReadOnlyList<string> commands = host.Commands.Commands;
         Assert.NotEmpty(commands);
         Assert.Contains(commands, sql => sql.Contains("SELECT"));
+    }
+
+    [Fact]
+    public async Task MeasureAsync_WithMetricsPathVariableSet_WritesScenarioReport()
+    {
+        PostgresScenarioHost host = _host;
+        string reportPath = Path.Combine(
+            Path.GetTempPath(),
+            $"jsonapi-metrics-{Guid.NewGuid():N}.json"
+        );
+        string? previousPath = Environment.GetEnvironmentVariable(QueryMetrics.PathVariable);
+        Environment.SetEnvironmentVariable(QueryMetrics.PathVariable, reportPath);
+
+        try
+        {
+            HttpResponseMessage response = await QueryMetrics.MeasureAsync(host, () =>
+                host.Client.GetAsync(
+                    "/api/scenario/articles?include=comments,tags,comments.author&sort=id"
+                )
+            );
+
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+            QueryMetricsReport? report = JsonSerializer.Deserialize<QueryMetricsReport>(
+                await File.ReadAllTextAsync(reportPath),
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+            );
+
+            Assert.NotNull(report);
+            QueryScenarioMetrics scenario = Assert.Single(report.Scenarios);
+            Assert.Equal(
+                nameof(MeasureAsync_WithMetricsPathVariableSet_WritesScenarioReport),
+                scenario.Name
+            );
+            Assert.Equal(host.Commands.Commands.Count, scenario.CommandCount);
+            Assert.True(scenario.RowsRead >= ScenarioData.RowCount);
+            Assert.True(scenario.DurationMs >= 0);
+            Assert.Equal(64, scenario.SqlHash.Length);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(QueryMetrics.PathVariable, previousPath);
+            File.Delete(reportPath);
+        }
+    }
+
+    [Fact]
+    public async Task MeasureAsync_WithMetricsPathVariableUnset_DoesNotWriteReport()
+    {
+        PostgresScenarioHost host = _host;
+        string reportPath = Path.Combine(
+            Path.GetTempPath(),
+            $"jsonapi-metrics-{Guid.NewGuid():N}.json"
+        );
+        string? previousPath = Environment.GetEnvironmentVariable(QueryMetrics.PathVariable);
+
+        try
+        {
+            Environment.SetEnvironmentVariable(QueryMetrics.PathVariable, reportPath);
+            await QueryMetrics.MeasureAsync(host, () =>
+                host.Client.GetAsync("/api/scenario/articles?sort=id")
+            );
+            Assert.True(File.Exists(reportPath));
+
+            File.Delete(reportPath);
+            Environment.SetEnvironmentVariable(QueryMetrics.PathVariable, null);
+            await QueryMetrics.MeasureAsync(host, () =>
+                host.Client.GetAsync("/api/scenario/articles?sort=id")
+            );
+            Assert.False(File.Exists(reportPath));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(QueryMetrics.PathVariable, previousPath);
+            File.Delete(reportPath);
+        }
     }
 
     private static Func<ResourceObject, bool> IsType(string type) =>
