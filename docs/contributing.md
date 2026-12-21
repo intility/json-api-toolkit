@@ -13,9 +13,7 @@ The TypeScript client uses Vite+ (`vp`). In VS Code, use the Oxc extension (`oxc
 just setup   # dotnet tool restore, dotnet restore, pnpm install, lefthook install
 ```
 
-This installs git hooks (lefthook) that format-check on commit and lint, type-check and test on push; see `.lefthook.yml`.
-CI (`ci-cd.yml`, `typescript-ci.yml`, `contract-tests.yml`) is still the source of truth and runs the full suites.
-`query-metrics.yml` compares query metrics on pull requests.
+This installs git hooks (lefthook) that format-check on commit and lint, type-check and test on push; see `.lefthook.yml`. CI (`ci-cd.yml`, `typescript-ci.yml`, `contract-tests.yml`) is still the source of truth and runs the full suites. `query-metrics.yml` compares query metrics on pull requests. `query-metrics-artifact.yml` publishes the comparison to the PR **Artifacts** tab.
 
 ## Daily Commands
 

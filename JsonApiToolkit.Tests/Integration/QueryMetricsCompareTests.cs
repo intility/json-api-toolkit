@@ -1,18 +1,10 @@
-using System.Diagnostics;
 using System.Text.Json;
 
 namespace JsonApiToolkit.Tests.Integration;
 
 public class QueryMetricsCompareTests
 {
-    private static readonly string RepoRoot = FindRepoRoot();
-    private static readonly string ToolPath = Path.Combine(
-        RepoRoot,
-        "tools",
-        "CompareQueryMetrics.cs"
-    );
-    private static readonly SemaphoreSlim BuildLock = new(1, 1);
-    private static bool _toolBuilt;
+    private static readonly string ToolPath = FileBasedTool.PathFor("CompareQueryMetrics.cs");
 
     private const string BaseJson = """
         {
@@ -274,99 +266,39 @@ public class QueryMetricsCompareTests
 
         try
         {
-            await EnsureToolBuiltAsync();
             string basePath = Path.Combine(directory, "base.json");
             string headPath = Path.Combine(directory, "head.json");
             string outputPath = Path.Combine(directory, "comparison.json");
             await File.WriteAllTextAsync(basePath, baseJson);
             await File.WriteAllTextAsync(headPath, headJson);
 
-            ProcessStartInfo startInfo = new("dotnet")
-            {
-                WorkingDirectory = RepoRoot,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-            };
-            startInfo.ArgumentList.Add("run");
-            startInfo.ArgumentList.Add(ToolPath);
-            startInfo.ArgumentList.Add("--no-build");
-            startInfo.ArgumentList.Add("--");
-            startInfo.ArgumentList.Add("--base");
-            startInfo.ArgumentList.Add(basePath);
-            startInfo.ArgumentList.Add("--head");
-            startInfo.ArgumentList.Add(headPath);
-            startInfo.ArgumentList.Add("--output");
-            startInfo.ArgumentList.Add(outputPath);
+            List<string> arguments =
+            [
+                "--base",
+                basePath,
+                "--head",
+                headPath,
+                "--output",
+                outputPath,
+            ];
             if (overrideChanges)
-                startInfo.ArgumentList.Add("--override");
+                arguments.Add("--override");
 
-            using Process process = Process.Start(startInfo)!;
-            string stdout = await process.StandardOutput.ReadToEndAsync();
-            string stderr = await process.StandardError.ReadToEndAsync();
-            await process.WaitForExitAsync();
+            ToolProcessResult result = await FileBasedTool.RunAsync(ToolPath, arguments);
 
             Assert.True(
                 File.Exists(outputPath),
-                $"No output file. Exit {process.ExitCode}. Out: {stdout}. Err: {stderr}"
+                $"No output file. Exit {result.ExitCode}. Out: {result.StandardOutput}. Err: {result.StandardError}"
             );
             using JsonDocument document = JsonDocument.Parse(
                 await File.ReadAllTextAsync(outputPath)
             );
-            return new ToolResult(process.ExitCode, document.RootElement.Clone());
+            return new ToolResult(result.ExitCode, document.RootElement.Clone());
         }
         finally
         {
             Directory.Delete(directory, recursive: true);
         }
-    }
-
-    private static async Task EnsureToolBuiltAsync()
-    {
-        if (_toolBuilt)
-            return;
-
-        await BuildLock.WaitAsync();
-        try
-        {
-            if (_toolBuilt)
-                return;
-
-            ProcessStartInfo startInfo = new("dotnet")
-            {
-                WorkingDirectory = RepoRoot,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-            };
-            startInfo.ArgumentList.Add("build");
-            startInfo.ArgumentList.Add(ToolPath);
-            startInfo.ArgumentList.Add("--nologo");
-
-            using Process process = Process.Start(startInfo)!;
-            Task<string> stdoutTask = process.StandardOutput.ReadToEndAsync();
-            Task<string> stderrTask = process.StandardError.ReadToEndAsync();
-            string stderr = await stderrTask;
-            await stdoutTask;
-            await process.WaitForExitAsync();
-            Assert.True(process.ExitCode == 0, $"Tool build failed. Err: {stderr}");
-            _toolBuilt = true;
-        }
-        finally
-        {
-            BuildLock.Release();
-        }
-    }
-
-    private static string FindRepoRoot()
-    {
-        DirectoryInfo? directory = new(AppContext.BaseDirectory);
-        while (directory is not null)
-        {
-            if (File.Exists(Path.Combine(directory.FullName, "JsonApiToolkit.sln")))
-                return directory.FullName;
-            directory = directory.Parent;
-        }
-
-        throw new InvalidOperationException("Could not find the repository root.");
     }
 
     private sealed record ToolResult(int ExitCode, JsonElement Json);
