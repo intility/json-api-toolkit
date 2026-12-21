@@ -23,6 +23,8 @@ Projection is disabled by default. No other code changes are needed in controlle
 When a request includes `fields[type]=field1,field2`:
 
 - Only the requested scalar attributes are fetched from the database.
+- Projection preserves names from `[JsonPropertyName]`.
+- Projection includes requested properties from derived types in an inheritance hierarchy.
 - The `id` column is always included.
 - Navigation properties are included only when referenced by `include=`.
   Navigation properties **not** in `include=` are excluded from the projection, so EF Core skips the corresponding JOINs entirely.

@@ -1,6 +1,8 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Reflection;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using JsonApiToolkit.Controllers;
 using JsonApiToolkit.Extensions;
 using JsonApiToolkit.Extensions.Projection;
@@ -15,6 +17,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace JsonApiToolkit.Tests.Extensions.Projection;
 
@@ -79,6 +82,18 @@ public class DynamicTypeBuilderTests
     }
 
     [Fact]
+    public void Build_WithJsonPropertyName_AppliesAttributeToGeneratedProperty()
+    {
+        Type projType = DynamicTypeBuilder.Build([("FamilyName", typeof(string), "family.name")]);
+
+        PropertyInfo? prop = projType.GetProperty("FamilyName");
+        Assert.NotNull(prop);
+        JsonPropertyNameAttribute? attr = prop!.GetCustomAttribute<JsonPropertyNameAttribute>();
+        Assert.NotNull(attr);
+        Assert.Equal("family.name", attr!.Name);
+    }
+
+    [Fact]
     public void Build_WithNullableValueType_CreatesPropertyWithCorrectType()
     {
         Type projType = DynamicTypeBuilder.Build([("PublishedAt", typeof(DateTime?))]);
@@ -112,6 +127,24 @@ public class ProjectionPropertySelectorTests
         var selected = ProjectionPropertySelector.Determine(typeof(ProjSelectorArticle), ["title"]);
 
         Assert.DoesNotContain(selected, p => p.Name == "Summary");
+    }
+
+    [Fact]
+    public void Determine_IncludesRequestedPropertyFromDerivedType()
+    {
+        var selected = ProjectionPropertySelector.Determine(typeof(ProjSelectorComment), ["cveId"]);
+
+        Assert.Contains(selected, p => p.Name == "CveId");
+    }
+
+    [Fact]
+    public void Determine_MultipleDerivedTypesWithSamePropertyName_ReturnsBothProperties()
+    {
+        var selected = ProjectionPropertySelector.Determine(typeof(ProjSelectorComment), ["cveId"]);
+
+        Assert.Equal(2, selected.Count(p => p.Name == "CveId"));
+        Assert.Contains(selected, p => p.DeclaringType == typeof(ProjSelectorCveComment));
+        Assert.Contains(selected, p => p.DeclaringType == typeof(ProjSelectorAdvisoryComment));
     }
 }
 
@@ -161,6 +194,19 @@ public class ProjectionTypeCacheTests
 
         Assert.Equal(typeof(ProjSelectorArticle), expr.Parameters[0].Type);
     }
+
+    [Fact]
+    public void GetOrCreate_PropertiesWithDifferentJsonPropertyName_ReturnDifferentTypes()
+    {
+        PropertyInfo id = typeof(ProjCacheRoot).GetProperty(nameof(ProjCacheRoot.Id))!;
+        PropertyInfo codeA = typeof(ProjCacheA).GetProperty(nameof(ProjCacheA.Code))!;
+        PropertyInfo codeB = typeof(ProjCacheB).GetProperty(nameof(ProjCacheB.Code))!;
+
+        var (typeA, _) = ProjectionTypeCache.GetOrCreate(typeof(ProjCacheRoot), [id, codeA]);
+        var (typeB, _) = ProjectionTypeCache.GetOrCreate(typeof(ProjCacheRoot), [id, codeB]);
+
+        Assert.NotSame(typeA, typeB);
+    }
 }
 
 // Shared test entities for unit tests
@@ -179,6 +225,39 @@ public class ProjSelectorAuthor
     public List<ProjSelectorArticle> Articles { get; set; } = new();
 }
 
+public abstract class ProjSelectorComment
+{
+    public int Id { get; set; }
+    public string Body { get; set; } = string.Empty;
+}
+
+public class ProjSelectorCveComment : ProjSelectorComment
+{
+    public string CveId { get; set; } = string.Empty;
+}
+
+public class ProjSelectorAdvisoryComment : ProjSelectorComment
+{
+    public string CveId { get; set; } = string.Empty;
+}
+
+public abstract class ProjCacheRoot
+{
+    public int Id { get; set; }
+}
+
+public class ProjCacheA : ProjCacheRoot
+{
+    [JsonPropertyName("a")]
+    public string Code { get; set; } = string.Empty;
+}
+
+public class ProjCacheB : ProjCacheRoot
+{
+    [JsonPropertyName("b")]
+    public string Code { get; set; } = string.Empty;
+}
+
 // ---------------------------------------------------------------------------
 // Integration tests
 // ---------------------------------------------------------------------------
@@ -188,6 +267,7 @@ public class DatabaseProjectionIntegrationTests : IDisposable
     private readonly IHost _host;
     private readonly HttpClient _client;
     private readonly JsonSerializerOptions _jsonOptions;
+    private readonly ConcurrentQueue<string> _logMessages = new();
 
     public DatabaseProjectionIntegrationTests()
     {
@@ -198,6 +278,9 @@ public class DatabaseProjectionIntegrationTests : IDisposable
             {
                 webBuilder
                     .UseTestServer()
+                    .ConfigureLogging(logging =>
+                        logging.AddProvider(new CapturingLoggerProvider(_logMessages))
+                    )
                     .ConfigureServices(services =>
                     {
                         services.AddDbContext<ProjTestDbContext>(options =>
@@ -243,6 +326,7 @@ public class DatabaseProjectionIntegrationTests : IDisposable
                 Title = "First",
                 Body = "Body A",
                 ViewCount = 10,
+                FamilyName = "Einstein",
                 Author = author,
             },
             new ProjTestArticle
@@ -251,7 +335,25 @@ public class DatabaseProjectionIntegrationTests : IDisposable
                 Title = "Second",
                 Body = "Body B",
                 ViewCount = 20,
+                FamilyName = "Bohr",
                 Author = author,
+            }
+        );
+
+        db.Comments.AddRange(
+            new ProjTestCveComment
+            {
+                Id = 1,
+                Body = "Bounds check",
+                CveId = "CVE-2026-0001",
+                Score = 7,
+            },
+            new ProjTestPlainComment { Id = 2, Body = "Plain" },
+            new ProjTestAdvisoryComment
+            {
+                Id = 3,
+                Body = "Advisory",
+                CveId = "CVE-2026-0002",
             }
         );
 
@@ -359,6 +461,73 @@ public class DatabaseProjectionIntegrationTests : IDisposable
         Assert.Equal(2, doc!.Data!.Count());
     }
 
+    [Fact]
+    public async Task Projection_PreservesJsonPropertyNameAttribute()
+    {
+        var response = await _client.GetAsync("/api/proj-articles?fields[articles]=family.name");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var doc = await Deserialize(response);
+        var attrs = doc!.Data!.First().Attributes!;
+
+        Assert.True(attrs.ContainsKey("family.name"));
+        Assert.False(attrs.ContainsKey("familyName"));
+        Assert.Equal("Einstein", attrs["family.name"].ToString());
+        AssertNoProjectionFallback();
+    }
+
+    [Fact]
+    public async Task Projection_IncludesDerivedTypeProperty()
+    {
+        var response = await _client.GetAsync(
+            "/api/proj-comments?fields[comments]=body,cveId,score"
+        );
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var doc = await Deserialize(response);
+        var resources = doc!.Data!.ToDictionary(r => r.Id!);
+        var cveAttrs = resources["1"].Attributes!;
+
+        Assert.True(cveAttrs.ContainsKey("body"));
+        Assert.True(cveAttrs.ContainsKey("cveId"));
+        Assert.Equal("CVE-2026-0001", cveAttrs["cveId"].ToString());
+        Assert.Equal("7", cveAttrs["score"].ToString());
+        AssertNoProjectionFallback();
+    }
+
+    [Fact]
+    public async Task Projection_FollowsRuntimeSubtypeForDerivedAttributes()
+    {
+        var response = await _client.GetAsync(
+            "/api/proj-comments?fields[comments]=body,cveId,score"
+        );
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        var doc = await Deserialize(response);
+        var resources = doc!.Data!.ToDictionary(r => r.Id!);
+
+        var plainAttrs = resources["2"].Attributes!;
+        Assert.True(plainAttrs.ContainsKey("body"));
+        Assert.False(plainAttrs.ContainsKey("cveId"));
+        Assert.False(plainAttrs.ContainsKey("score"));
+
+        var advisoryAttrs = resources["3"].Attributes!;
+        Assert.True(advisoryAttrs.ContainsKey("body"));
+        Assert.Equal("CVE-2026-0002", advisoryAttrs["cveId"].ToString());
+        Assert.False(advisoryAttrs.ContainsKey("score"));
+        AssertNoProjectionFallback();
+    }
+
+    private void AssertNoProjectionFallback()
+    {
+        Assert.DoesNotContain(_logMessages, message =>
+            message.Contains("Database projection failed")
+        );
+    }
+
     private async Task<JsonApiCollectionDocument<ResourceObject>?> Deserialize(
         HttpResponseMessage response
     )
@@ -431,6 +600,9 @@ public class ProjTestArticle
     public string Body { get; set; } = string.Empty;
     public int ViewCount { get; set; }
 
+    [JsonPropertyName("family.name")]
+    public string? FamilyName { get; set; }
+
     public int? AuthorId { get; set; }
     public ProjTestAuthor? Author { get; set; }
 }
@@ -444,10 +616,30 @@ public class ProjTestAuthor
     public List<ProjTestArticle> Articles { get; set; } = new();
 }
 
+public abstract class ProjTestComment
+{
+    public int Id { get; set; }
+    public string Body { get; set; } = string.Empty;
+}
+
+public class ProjTestCveComment : ProjTestComment
+{
+    public string CveId { get; set; } = string.Empty;
+    public int Score { get; set; }
+}
+
+public class ProjTestPlainComment : ProjTestComment { }
+
+public class ProjTestAdvisoryComment : ProjTestComment
+{
+    public string CveId { get; set; } = string.Empty;
+}
+
 public class ProjTestDbContext : DbContext
 {
     public DbSet<ProjTestArticle> Articles { get; set; } = null!;
     public DbSet<ProjTestAuthor> Authors { get; set; } = null!;
+    public DbSet<ProjTestComment> Comments { get; set; } = null!;
 
     public ProjTestDbContext(DbContextOptions<ProjTestDbContext> options)
         : base(options) { }
@@ -455,6 +647,9 @@ public class ProjTestDbContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<ProjTestArticle>().HasOne(a => a.Author).WithMany(au => au.Articles);
+        modelBuilder.Entity<ProjTestCveComment>();
+        modelBuilder.Entity<ProjTestPlainComment>();
+        modelBuilder.Entity<ProjTestAdvisoryComment>();
     }
 }
 
@@ -471,4 +666,42 @@ public class ProjTestArticlesController : JsonApiController
 
     [HttpGet]
     public Task<IActionResult> GetAsync() => JsonApiQueryAsync(_db.Articles, "articles");
+}
+
+[ApiController]
+[Route("api/proj-comments")]
+public class ProjTestCommentsController : JsonApiController
+{
+    private readonly ProjTestDbContext _db;
+
+    public ProjTestCommentsController(ProjTestDbContext db)
+    {
+        _db = db;
+    }
+
+    [HttpGet]
+    public Task<IActionResult> GetAsync() => JsonApiQueryAsync(_db.Comments, "comments");
+}
+
+internal sealed class CapturingLoggerProvider(ConcurrentQueue<string> messages) : ILoggerProvider
+{
+    public ILogger CreateLogger(string categoryName) => new CapturingLogger(messages);
+
+    public void Dispose() { }
+
+    private sealed class CapturingLogger(ConcurrentQueue<string> messages) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(
+            LogLevel logLevel,
+            EventId eventId,
+            TState state,
+            Exception? exception,
+            Func<TState, Exception?, string> formatter
+        ) => messages.Enqueue(formatter(state, exception));
+    }
 }
