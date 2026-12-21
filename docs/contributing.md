@@ -15,6 +15,7 @@ just setup   # dotnet tool restore, dotnet restore, pnpm install, lefthook insta
 
 This installs git hooks (lefthook) that format-check on commit and lint, type-check and test on push; see `.lefthook.yml`.
 CI (`ci-cd.yml`, `typescript-ci.yml`, `contract-tests.yml`) is still the source of truth and runs the full suites.
+`query-metrics.yml` compares query metrics on pull requests.
 
 ## Daily Commands
 
