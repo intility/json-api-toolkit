@@ -1,5 +1,6 @@
 using System.Linq.Expressions;
 using System.Reflection;
+using JsonApiToolkit.Mapping;
 
 namespace JsonApiToolkit.Extensions.Projection;
 
@@ -28,19 +29,16 @@ internal static class ProjectionTypeCache
 
         lock (_cacheLock)
         {
-            if (_cache.TryGetValue(key, out var cached))
+            if (
+                _cache.TryGetValue(
+                    key,
+                    out (Type ProjectionType, LambdaExpression Expression) cached
+                )
+            )
                 return cached;
 
-            var properties = sourceProperties.Select(p => (p.Name, p.PropertyType)).ToList();
-
-            Type projectionType = DynamicTypeBuilder.Build(properties);
-            LambdaExpression expression = ProjectionExpressionBuilder.Build(
-                sourceType,
-                projectionType,
-                sourceProperties
-            );
-
-            var result = (projectionType, expression);
+            (Type ProjectionType, LambdaExpression Expression) result =
+                ProjectionExpressionBuilder.BuildProjection(sourceType, sourceProperties);
             _cache[key] = result;
             return result;
         }
@@ -52,9 +50,12 @@ internal static class ProjectionTypeCache
         IReadOnlyList<PropertyInfo> sourceProperties
     )
     {
-        var sorted = sourceProperties
+        IEnumerable<string> sorted = sourceProperties
             .OrderBy(p => p.Name)
-            .Select(p => $"{p.Name}:{p.PropertyType.FullName}");
+            .ThenBy(p => p.DeclaringType?.FullName)
+            .Select(p =>
+                $"{p.Name}:{p.PropertyType.FullName}:{p.DeclaringType?.FullName}:{EntityMapper.GetAttributeName(p)}"
+            );
 
         return $"{sourceType.FullName}|{string.Join("|", sorted)}";
     }

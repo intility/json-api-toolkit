@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Reflection.Emit;
+using System.Text.Json.Serialization;
 
 namespace JsonApiToolkit.Extensions.Projection;
 
@@ -27,7 +28,16 @@ internal static class DynamicTypeBuilder
     /// <summary>
     /// Builds a new public class with the specified properties (each with a public getter and setter).
     /// </summary>
-    internal static Type Build(IEnumerable<(string Name, Type PropertyType)> properties)
+    internal static Type Build(IEnumerable<(string Name, Type PropertyType)> properties) =>
+        Build(properties.Select(p => (p.Name, p.PropertyType, (string?)null)));
+
+    /// <summary>
+    /// Builds a new public class with the specified properties (each with a public getter and setter).
+    /// Each property with a non-null <c>JsonPropertyName</c> gets a <see cref="JsonPropertyNameAttribute"/>.
+    /// </summary>
+    internal static Type Build(
+        IEnumerable<(string Name, Type PropertyType, string? JsonPropertyName)> properties
+    )
     {
         // ModuleBuilder is not thread-safe; serialize type creation
         lock (_buildLock)
@@ -44,7 +54,7 @@ internal static class DynamicTypeBuilder
                     | TypeAttributes.BeforeFieldInit
             );
 
-            foreach (var (name, propertyType) in properties)
+            foreach ((string? name, Type? propertyType, string? jsonPropertyName) in properties)
             {
                 FieldBuilder field = typeBuilder.DefineField(
                     $"_backingField_{name}",
@@ -88,6 +98,16 @@ internal static class DynamicTypeBuilder
                 setIL.Emit(OpCodes.Stfld, field);
                 setIL.Emit(OpCodes.Ret);
                 property.SetSetMethod(setter);
+
+                if (jsonPropertyName != null)
+                {
+                    property.SetCustomAttribute(
+                        new CustomAttributeBuilder(
+                            typeof(JsonPropertyNameAttribute).GetConstructor([typeof(string)])!,
+                            [jsonPropertyName]
+                        )
+                    );
+                }
             }
 
             return typeBuilder.CreateType()!;
