@@ -46,7 +46,7 @@ jobs:
       - name: Install gh-pr-artifact
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh extension install github/gh-pr-artifact --pin v0.5.1
+        run: gh extension install github/gh-pr-artifact
 
       - name: Publish report
         env:
