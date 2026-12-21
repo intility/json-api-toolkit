@@ -91,6 +91,20 @@ public sealed class PostgresScenarioHost : IAsyncDisposable
     }
 
     /// <summary>
+    /// Deserializes a JSON:API document with one resource from a response and checks that it is not null.
+    /// </summary>
+    public async Task<JsonApiDocument<ResourceObject>> ReadDocumentAsync(
+        HttpResponseMessage response
+    )
+    {
+        JsonApiDocument<ResourceObject>? document = JsonSerializer.Deserialize<
+            JsonApiDocument<ResourceObject>
+        >(await response.Content.ReadAsStringAsync(), DocumentJsonOptions);
+        Assert.NotNull(document);
+        return document;
+    }
+
+    /// <summary>
     /// Deserializes a JSON:API collection document from a response and checks that it is not null.
     /// </summary>
     public async Task<JsonApiCollectionDocument<ResourceObject>> ReadCollectionDocumentAsync(
@@ -154,5 +168,22 @@ public class ScenarioController : JsonApiController
     public async Task<IActionResult> GetArticlesAsync()
     {
         return await JsonApiQueryAsync(_context.Articles, "articles");
+    }
+
+    [HttpGet("{id:int}")]
+    public async Task<IActionResult> GetArticleAsync(int id)
+    {
+        return await JsonApiOkAsync(
+            _context.Articles.Where(article => article.Id == id),
+            "articles"
+        );
+    }
+
+    [HttpGet("filtered-count")]
+    public async Task<IActionResult> GetFilteredCountAsync()
+    {
+        IQueryable<ScenarioArticle> query = ApplyFiltersOnly(_context.Articles);
+        int count = await query.CountAsync();
+        return Ok(new { count });
     }
 }

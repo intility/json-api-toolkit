@@ -21,10 +21,8 @@ public class SqlShapeTests : IClassFixture<PostgresScenarioHostFixture>
     [Fact]
     public async Task Filter_IsTranslatedToWhereClauseAsync()
     {
-        _host.Commands.Clear();
-
-        HttpResponseMessage response = await _host.Client.GetAsync(
-            "/api/scenario/articles?filter[title]=Sample%20Article%201"
+        HttpResponseMessage response = await QueryMetrics.MeasureAsync(_host, () =>
+            _host.Client.GetAsync("/api/scenario/articles?filter[title]=Sample%20Article%201")
         );
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -40,10 +38,8 @@ public class SqlShapeTests : IClassFixture<PostgresScenarioHostFixture>
     [Fact]
     public async Task Sort_IncludesSortKeyAndIdTieBreakerInOrderByAsync()
     {
-        _host.Commands.Clear();
-
-        HttpResponseMessage response = await _host.Client.GetAsync(
-            "/api/scenario/articles?sort=-title&page[number]=1&page[size]=2"
+        HttpResponseMessage response = await QueryMetrics.MeasureAsync(_host, () =>
+            _host.Client.GetAsync("/api/scenario/articles?sort=-title&page[number]=1&page[size]=2")
         );
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -54,12 +50,25 @@ public class SqlShapeTests : IClassFixture<PostgresScenarioHostFixture>
     }
 
     [Fact]
+    public async Task Sort_WithMultipleFields_ChainsOrderByWithIdTieBreakerAsync()
+    {
+        HttpResponseMessage response = await QueryMetrics.MeasureAsync(_host, () =>
+            _host.Client.GetAsync(
+                "/api/scenario/articles?sort=authorId,-title&page[number]=1&page[size]=2"
+            )
+        );
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+
+        string dataSql = GetDataSql();
+        Assert.Matches("ORDER BY .*\"AuthorId\", .*\"Title\" DESC, .*\"Id\" DESC", dataSql);
+    }
+
+    [Fact]
     public async Task Pagination_UsesLimitAndOffsetAsync()
     {
-        _host.Commands.Clear();
-
-        HttpResponseMessage response = await _host.Client.GetAsync(
-            "/api/scenario/articles?page[number]=2&page[size]=1"
+        HttpResponseMessage response = await QueryMetrics.MeasureAsync(_host, () =>
+            _host.Client.GetAsync("/api/scenario/articles?page[number]=2&page[size]=1")
         );
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -73,10 +82,8 @@ public class SqlShapeTests : IClassFixture<PostgresScenarioHostFixture>
     [Fact]
     public async Task SparseFieldset_SelectsOnlyRequestedColumnsAsync()
     {
-        _host.Commands.Clear();
-
-        HttpResponseMessage response = await _host.Client.GetAsync(
-            "/api/scenario/articles?fields[articles]=title"
+        HttpResponseMessage response = await QueryMetrics.MeasureAsync(_host, () =>
+            _host.Client.GetAsync("/api/scenario/articles?fields[articles]=title")
         );
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -93,10 +100,8 @@ public class SqlShapeTests : IClassFixture<PostgresScenarioHostFixture>
     [Fact]
     public async Task TotalCount_RunsAsOneCountQueryAsync()
     {
-        _host.Commands.Clear();
-
-        HttpResponseMessage response = await _host.Client.GetAsync(
-            "/api/scenario/articles?page[number]=1&page[size]=2"
+        HttpResponseMessage response = await QueryMetrics.MeasureAsync(_host, () =>
+            _host.Client.GetAsync("/api/scenario/articles?page[number]=1&page[size]=2")
         );
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
