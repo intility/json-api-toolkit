@@ -2,6 +2,7 @@
 using System.Text.Json;
 
 const double DurationWarnPercent = 25;
+const double DurationWarnMinMs = 50;
 
 JsonSerializerOptions jsonOptions = new()
 {
@@ -86,6 +87,7 @@ foreach (string name in baseScenarios.Keys.Union(headScenarios.Keys).Order(Strin
             : null;
     bool durationWarning =
         baseMetrics.DurationMs > 0
+        && headMetrics.DurationMs - baseMetrics.DurationMs >= DurationWarnMinMs
         && headMetrics.DurationMs > baseMetrics.DurationMs * (1 + DurationWarnPercent / 100);
 
     ScenarioComparison comparison = new(

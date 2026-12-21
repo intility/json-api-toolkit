@@ -131,7 +131,7 @@ public class QueryMetricsCompareTests
                   "name": "ScenarioA",
                   "commandCount": 3,
                   "rowsRead": 12,
-                  "durationMs": 130,
+                  "durationMs": 160,
                   "sqlHash": "hash-a"
                 }
               ]
@@ -145,7 +145,31 @@ public class QueryMetricsCompareTests
         JsonElement warning = Assert.Single(result.Json.GetProperty("warnings").EnumerateArray());
         Assert.Equal("ScenarioA", warning.GetProperty("name").GetString());
         Assert.Equal(100, warning.GetProperty("baseDurationMs").GetDouble());
-        Assert.Equal(130, warning.GetProperty("headDurationMs").GetDouble());
+        Assert.Equal(160, warning.GetProperty("headDurationMs").GetDouble());
+    }
+
+    [Fact]
+    public async Task Compare_WithSmallDurationIncrease_DoesNotWarnAsync()
+    {
+        string head = """
+            {
+              "scenarios": [
+                {
+                  "name": "ScenarioA",
+                  "commandCount": 3,
+                  "rowsRead": 12,
+                  "durationMs": 130,
+                  "sqlHash": "hash-a"
+                }
+              ]
+            }
+            """;
+
+        ToolResult result = await RunToolAsync(BaseJson, head);
+
+        Assert.Equal(0, result.ExitCode);
+        Assert.Equal("pass", result.Json.GetProperty("status").GetString());
+        Assert.Empty(result.Json.GetProperty("warnings").EnumerateArray());
     }
 
     [Fact]
