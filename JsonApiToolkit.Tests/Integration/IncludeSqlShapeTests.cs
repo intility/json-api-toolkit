@@ -1,4 +1,5 @@
 using System.Net;
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using JsonApiToolkit.Models.Documents;
 using JsonApiToolkit.Models.Resources;
@@ -178,18 +179,66 @@ public class IncludeSqlShapeTests : IAsyncLifetime
         );
     }
 
-    private async Task<(HostResult Single, HostResult Split)> GetBothAsync(string query)
+    [Fact]
+    public async Task Include_WithFilteredIncludeOnNestedField_PutsFilterInSqlAsync()
     {
-        HostResult single = await GetAsync(_singleQueryHost, query);
-        HostResult split = await GetAsync(_splitQueryHost, query);
+        string query =
+            "?include=comments&filter[comments][author.name][eq]="
+            + Uri.EscapeDataString("Sample Author 1");
+
+        (HostResult single, HostResult split) = await GetBothAsync(query);
+
+        Assert.Equal(2, single.Commands.Count);
+        Assert.Equal(3, split.Commands.Count);
+        Assert.Contains(single.Commands, sql => sql.Contains("\"Name\" = "));
+        Assert.Contains(split.Commands, sql => sql.Contains("\"Name\" = "));
+        Assert.Equal(ScenarioData.RowCount, IncludedCount(single.Document, "scenarioComment"));
+        Assert.Equal(ScenarioData.RowCount, IncludedCount(split.Document, "scenarioComment"));
+    }
+
+    [Fact]
+    public async Task Include_WithSparseFieldsets_SkipsDatabaseProjectionAsync()
+    {
+        const string query =
+            "?include=author&fields[articles]=title&fields[scenarioAuthor]=name&sort=id";
+
+        (HostResult single, HostResult split) = await GetBothAsync(query);
+
+        Assert.Equal(2, single.Commands.Count);
+        Assert.Equal(2, split.Commands.Count);
+        Assert.Contains(single.Commands, sql => sql.Contains("\"AuthorId\""));
+        Assert.Contains(split.Commands, sql => sql.Contains("\"AuthorId\""));
+
+        ResourceObject article = single.Document.Data.First();
+        Assert.Equal(["title"], article.Attributes!.Keys);
+        ResourceObject author = single.Document.Included!.First(resource =>
+            resource.Type == "scenarioAuthor"
+        );
+        Assert.Equal(["name"], author.Attributes!.Keys);
+        Assert.Equal(ScenarioData.AuthorCount, IncludedCount(single.Document, "scenarioAuthor"));
+    }
+
+    private async Task<(HostResult Single, HostResult Split)> GetBothAsync(
+        string query,
+        [CallerMemberName] string scenarioName = ""
+    )
+    {
+        HostResult single = await GetAsync(_singleQueryHost, query, $"{scenarioName}_SingleQuery");
+        HostResult split = await GetAsync(_splitQueryHost, query, $"{scenarioName}_SplitQuery");
         return (single, split);
     }
 
-    private async Task<HostResult> GetAsync(PostgresScenarioHost host, string query)
+    private async Task<HostResult> GetAsync(
+        PostgresScenarioHost host,
+        string query,
+        string scenarioName
+    )
     {
-        host.Commands.Clear();
-
-        HttpResponseMessage response = await host.Client.GetAsync($"/api/scenario/articles{query}");
+        HttpResponseMessage response = await QueryMetrics.MeasureAsync(
+            host,
+            () => host.Client.GetAsync($"/api/scenario/articles{query}"),
+            scenarioName
+        );
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         JsonApiCollectionDocument<ResourceObject>? document = JsonSerializer.Deserialize<
