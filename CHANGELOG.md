@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.1.1](https://github.com/intility/json-api-toolkit/compare/v3.1.0...v3.1.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* **projection:** preserve JSON property names and derived properties ([#315](https://github.com/intility/json-api-toolkit/issues/315)) ([f5a30ac](https://github.com/intility/json-api-toolkit/commit/f5a30acfaa7a2e67b6bf82a8a4b32ef58cbd7710)), closes [#314](https://github.com/intility/json-api-toolkit/issues/314)
+
 ## [3.1.0](https://github.com/intility/json-api-toolkit/compare/v3.0.0...v3.1.0) (2026-12-21)
 
 
