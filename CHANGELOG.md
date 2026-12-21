@@ -1,5 +1,23 @@
 # Changelog
 
+## [3.1.0](https://github.com/intility/json-api-toolkit/compare/v3.0.0...v3.1.0) (2026-12-21)
+
+
+### Features
+
+* **query-metrics:** improve report layout and raise warning threshold ([#313](https://github.com/intility/json-api-toolkit/issues/313)) ([b48907c](https://github.com/intility/json-api-toolkit/commit/b48907c070c01c756365e24876af26b9a89d8972))
+
+
+### Bug Fixes
+
+* **querying:** respect EF Core query splitting behavior for includes ([#297](https://github.com/intility/json-api-toolkit/issues/297)) ([6218a38](https://github.com/intility/json-api-toolkit/commit/6218a38580beaeebb71ee9f7be2a0774b98c22f3)), closes [#296](https://github.com/intility/json-api-toolkit/issues/296)
+
+
+### CI
+
+* **query-metrics:** add query metrics check against base branch ([#310](https://github.com/intility/json-api-toolkit/issues/310)) ([bd5f094](https://github.com/intility/json-api-toolkit/commit/bd5f094c26f4607392a8b4467333524ec0183f8e)), closes [#304](https://github.com/intility/json-api-toolkit/issues/304)
+* **query-metrics:** publish query metrics report to PR artifacts ([#311](https://github.com/intility/json-api-toolkit/issues/311)) ([35e9ad4](https://github.com/intility/json-api-toolkit/commit/35e9ad404de2920a2bffd9e43a7774e8344c340e)), closes [#305](https://github.com/intility/json-api-toolkit/issues/305)
+
 ## [3.0.0](https://github.com/intility/json-api-toolkit/compare/v2.4.0...v3.0.0) (2026-12-18)
 
 
