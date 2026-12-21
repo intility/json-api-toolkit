@@ -52,7 +52,7 @@ public class QueryMetricsReportTests
 
         Assert.Equal(0, result.ExitCode);
         string report = result.Report!;
-        Assert.Contains("**failed**", report);
+        Assert.Contains("**Status:** ❌ Failed", report);
         Assert.Contains(@"&lt;script&gt;alert\(1\)&lt;/script&gt;", report);
         Assert.DoesNotContain("<script", report);
         Assert.Contains(@"\[link\]\(https://example\.com\)", report);
@@ -64,8 +64,12 @@ public class QueryMetricsReportTests
         Assert.Contains(@"&lt;img src=x onerror=alert\(1\)&gt;", report);
         Assert.DoesNotContain("<img", report);
         Assert.Contains(@"\# heading", report);
-        Assert.Contains("3 -> 4", report);
-        Assert.Contains("100 ms -> 130 ms (+30.0%)", report);
+        Assert.Contains("3 → 4", report);
+        Assert.Contains("100.0 ms", report);
+        Assert.Contains("130.0 ms", report);
+        Assert.Contains("+30.0%", report);
+        Assert.Contains("<summary>New scenarios (1)</summary>", report);
+        Assert.Contains("<summary>Removed scenarios (1)</summary>", report);
     }
 
     [Fact]
