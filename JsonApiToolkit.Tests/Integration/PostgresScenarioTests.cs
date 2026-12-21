@@ -6,35 +6,20 @@ using JsonApiToolkit.Models.Resources;
 namespace JsonApiToolkit.Tests.Integration;
 
 [Collection(PostgresCollection.Name)]
-public class PostgresScenarioTests : IAsyncLifetime
+public class PostgresScenarioTests : IClassFixture<PostgresScenarioHostFixture>
 {
-    private readonly PostgresFixture _postgres;
-    private readonly JsonSerializerOptions _jsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true,
-    };
-    private PostgresScenarioHost? _host;
+    private readonly PostgresScenarioHost _host;
 
-    public PostgresScenarioTests(PostgresFixture postgres)
+    public PostgresScenarioTests(PostgresScenarioHostFixture fixture)
     {
-        _postgres = postgres;
-    }
-
-    public async Task InitializeAsync()
-    {
-        _host = await PostgresScenarioHost.StartAsync(_postgres);
-    }
-
-    public async Task DisposeAsync()
-    {
-        if (_host is not null)
-            await _host.DisposeAsync();
+        _host = fixture.Host;
     }
 
     [Fact]
     public async Task GetArticlesAsync_WithNestedIncludes_ReturnsSeededDataAndRecordsCommandsAsync()
     {
-        PostgresScenarioHost host = _host!;
+        PostgresScenarioHost host = _host;
+        host.Commands.Clear();
 
         HttpResponseMessage response = await QueryMetrics.MeasureAsync(host, () =>
             host.Client.GetAsync(
@@ -43,11 +28,9 @@ public class PostgresScenarioTests : IAsyncLifetime
         );
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        JsonApiCollectionDocument<ResourceObject>? document = JsonSerializer.Deserialize<
-            JsonApiCollectionDocument<ResourceObject>
-        >(await response.Content.ReadAsStringAsync(), _jsonOptions);
-
-        Assert.NotNull(document?.Data);
+        JsonApiCollectionDocument<ResourceObject> document = await host.ReadCollectionDocumentAsync(
+            response
+        );
         Assert.Equal(ScenarioData.RowCount, document.Data.Count());
         Assert.Equal("1", document.Data.First().Id);
 
@@ -70,7 +53,7 @@ public class PostgresScenarioTests : IAsyncLifetime
     [Fact]
     public async Task MeasureAsync_WithMetricsPathVariableSet_WritesScenarioReport()
     {
-        PostgresScenarioHost host = _host!;
+        PostgresScenarioHost host = _host;
         string reportPath = Path.Combine(
             Path.GetTempPath(),
             $"jsonapi-metrics-{Guid.NewGuid():N}.json"
@@ -90,7 +73,7 @@ public class PostgresScenarioTests : IAsyncLifetime
 
             QueryMetricsReport? report = JsonSerializer.Deserialize<QueryMetricsReport>(
                 await File.ReadAllTextAsync(reportPath),
-                _jsonOptions
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
             );
 
             Assert.NotNull(report);
@@ -114,7 +97,7 @@ public class PostgresScenarioTests : IAsyncLifetime
     [Fact]
     public async Task MeasureAsync_WithMetricsPathVariableUnset_DoesNotWriteReport()
     {
-        PostgresScenarioHost host = _host!;
+        PostgresScenarioHost host = _host;
         string reportPath = Path.Combine(
             Path.GetTempPath(),
             $"jsonapi-metrics-{Guid.NewGuid():N}.json"

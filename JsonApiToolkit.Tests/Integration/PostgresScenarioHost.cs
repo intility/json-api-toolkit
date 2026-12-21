@@ -1,5 +1,8 @@
+using System.Text.Json;
 using JsonApiToolkit.Controllers;
 using JsonApiToolkit.Extensions;
+using JsonApiToolkit.Models.Documents;
+using JsonApiToolkit.Models.Resources;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
@@ -15,6 +18,11 @@ namespace JsonApiToolkit.Tests.Integration;
 /// </summary>
 public sealed class PostgresScenarioHost : IAsyncDisposable
 {
+    private static readonly JsonSerializerOptions DocumentJsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true,
+    };
+
     private readonly IHost _host;
 
     private PostgresScenarioHost(IHost host, HttpClient client, CommandRecorder commands)
@@ -52,7 +60,9 @@ public sealed class PostgresScenarioHost : IAsyncDisposable
                             options.AddInterceptors(postgres.Commands);
                         });
                         services.AddControllers();
-                        services.AddJsonApiToolkit();
+                        services.AddJsonApiToolkit(options =>
+                            options.EnableDatabaseProjection = true
+                        );
                     })
                     .Configure(app =>
                     {
@@ -80,11 +90,52 @@ public sealed class PostgresScenarioHost : IAsyncDisposable
         return new PostgresScenarioHost(host, host.GetTestClient(), postgres.Commands);
     }
 
+    /// <summary>
+    /// Deserializes a JSON:API collection document from a response and checks that it is not null.
+    /// </summary>
+    public async Task<JsonApiCollectionDocument<ResourceObject>> ReadCollectionDocumentAsync(
+        HttpResponseMessage response
+    )
+    {
+        JsonApiCollectionDocument<ResourceObject>? document = JsonSerializer.Deserialize<
+            JsonApiCollectionDocument<ResourceObject>
+        >(await response.Content.ReadAsStringAsync(), DocumentJsonOptions);
+        Assert.NotNull(document);
+        return document;
+    }
+
     public async ValueTask DisposeAsync()
     {
         Client.Dispose();
         await _host.StopAsync();
         _host.Dispose();
+    }
+}
+
+/// <summary>
+/// Starts one scenario host per test class on the shared Postgres fixture.
+/// </summary>
+public sealed class PostgresScenarioHostFixture : IAsyncLifetime
+{
+    private readonly PostgresFixture _postgres;
+    private PostgresScenarioHost? _host;
+
+    public PostgresScenarioHostFixture(PostgresFixture postgres)
+    {
+        _postgres = postgres;
+    }
+
+    public PostgresScenarioHost Host => _host!;
+
+    public async Task InitializeAsync()
+    {
+        _host = await PostgresScenarioHost.StartAsync(_postgres);
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (_host is not null)
+            await _host.DisposeAsync();
     }
 }
 
