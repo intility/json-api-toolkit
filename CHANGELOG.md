@@ -1,5 +1,13 @@
 # Changelog
 
+## [3.2.1](https://github.com/intility/json-api-toolkit/compare/v3.2.0...v3.2.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **ci:** pass path separator to git add in mark-dependents ([#319](https://github.com/intility/json-api-toolkit/issues/319)) ([6966464](https://github.com/intility/json-api-toolkit/commit/696646435e3a34da45dc5e7c805499a1d79da2ed))
+* **justfile:** install TypeScript deps when missing ([#321](https://github.com/intility/json-api-toolkit/issues/321)) ([ed7df83](https://github.com/intility/json-api-toolkit/commit/ed7df83648b64b910350237bcf78dcb20b180654))
+
 ## [3.2.0](https://github.com/intility/json-api-toolkit/compare/v3.1.1...v3.2.0) (2026-12-23)
 
 
