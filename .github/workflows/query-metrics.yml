@@ -45,6 +45,10 @@ jobs:
         with:
           global-json-file: base/global.json
 
+      # Duration measurement must be identical on both sides, so the base run uses the head metrics harness.
+      - name: Align base metrics harness with head
+        run: cp head/JsonApiToolkit.Tests/Integration/QueryMetrics.cs base/JsonApiToolkit.Tests/Integration/QueryMetrics.cs
+
       - name: Run base integration tests
         working-directory: base
         env:
