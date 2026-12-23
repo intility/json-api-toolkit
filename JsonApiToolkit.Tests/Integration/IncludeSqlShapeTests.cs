@@ -192,8 +192,17 @@ public class IncludeSqlShapeTests : IAsyncLifetime
         Assert.Equal(3, split.Commands.Count);
         Assert.Contains(single.Commands, sql => sql.Contains("\"Name\" = "));
         Assert.Contains(split.Commands, sql => sql.Contains("\"Name\" = "));
-        Assert.Equal(ScenarioData.RowCount, IncludedCount(single.Document, "scenarioComment"));
-        Assert.Equal(ScenarioData.RowCount, IncludedCount(split.Document, "scenarioComment"));
+        int expectedComments = Enumerable
+            .Range(1, ScenarioData.RowCount)
+            .Count(articleId =>
+                Enumerable
+                    .Range(1, ScenarioData.CommentsPerArticle)
+                    .Any(commentNumber =>
+                        ((articleId + commentNumber - 2) % ScenarioData.AuthorCount) + 1 == 1
+                    )
+            );
+        Assert.Equal(expectedComments, IncludedCount(single.Document, "scenarioComment"));
+        Assert.Equal(expectedComments, IncludedCount(split.Document, "scenarioComment"));
     }
 
     [Fact]

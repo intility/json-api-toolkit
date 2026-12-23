@@ -35,7 +35,7 @@ public class SingleResourceSqlShapeTests : IClassFixture<PostgresScenarioHostFix
             document.Included.Count(resource => resource.Type == "scenarioComment")
         );
         Assert.Equal(
-            ScenarioData.AuthorCount,
+            Math.Min(ScenarioData.CommentsPerArticle, ScenarioData.AuthorCount),
             document.Included.Count(resource => resource.Type == "scenarioAuthor")
         );
 

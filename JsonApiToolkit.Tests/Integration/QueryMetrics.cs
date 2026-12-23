@@ -18,6 +18,7 @@ public static class QueryMetrics
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         WriteIndented = true,
     };
+    private const int TimedRunCount = 3;
 
     private static readonly Lock Sync = new();
     private static readonly Dictionary<string, Dictionary<string, QueryScenarioMetrics>> Reports =
@@ -43,16 +44,33 @@ public static class QueryMetrics
         [CallerMemberName] string scenarioName = ""
     )
     {
-        commands.Clear();
-        Stopwatch stopwatch = Stopwatch.StartNew();
-        T result = await scenario();
-        stopwatch.Stop();
-
         string? path = Environment.GetEnvironmentVariable(PathVariable);
+        int runCount = string.IsNullOrWhiteSpace(path) ? 1 : TimedRunCount;
+        List<double> durations = new(runCount);
+        T result = default!;
+        IReadOnlyList<RecordedCommand> snapshot = [];
+
+        for (int run = 0; run < runCount; run++)
+        {
+            commands.Clear();
+            Stopwatch stopwatch = Stopwatch.StartNew();
+            result = await scenario();
+            stopwatch.Stop();
+            durations.Add(stopwatch.Elapsed.TotalMilliseconds);
+            snapshot = commands.Snapshot();
+        }
+
         if (!string.IsNullOrWhiteSpace(path))
-            Record(path, commands.Snapshot(), scenarioName, stopwatch.Elapsed);
+            Record(path, snapshot, scenarioName, TimeSpan.FromMilliseconds(Median(durations)));
 
         return result;
+    }
+
+    internal static double Median(List<double> values)
+    {
+        values.Sort();
+        int middle = values.Count / 2;
+        return values.Count % 2 == 1 ? values[middle] : (values[middle - 1] + values[middle]) / 2;
     }
 
     private static void Record(
