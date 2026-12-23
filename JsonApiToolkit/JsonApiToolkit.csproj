@@ -9,7 +9,7 @@
     <!-- Package metadata -->
     <PackageId>Intility.JsonApiToolkit</PackageId>
     <Title>JsonApiToolkit</Title>
-    <Version>3.1.1</Version>
+    <Version>3.2.0</Version>
     <Authors>Intility</Authors>
     <Company>Intility</Company>
     <Copyright>Copyright (c) Intility</Copyright>
@@ -32,7 +32,7 @@
     <InternalsVisibleTo Include="JsonApiToolkit.TypeGen"/>
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\JsonApiToolkit.Core\JsonApiToolkit.Core.csproj" />
+    <ProjectReference Include="..\JsonApiToolkit.Core\JsonApiToolkit.Core.csproj"/>
   </ItemGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App"/>
