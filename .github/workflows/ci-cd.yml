@@ -26,11 +26,15 @@ jobs:
           filters: |
             dotnet:
               - 'JsonApiToolkit/**'
+              - 'JsonApiToolkit.Core/**'
+              - 'JsonApiToolkit.Client/**'
               - 'JsonApiToolkit.Tests/**'
+              - 'JsonApiToolkit.Client.Tests/**'
               - 'JsonApiToolkit.TypeGen/**'
               - 'JsonApiToolkit.TypeGen.Tests/**'
               - 'samples/**'
-              - 'JsonApiToolkit.sln'
+              - 'JsonApiToolkit.slnx'
+              - '.github/scripts/**'
               - 'Directory.Build.props'
               - 'global.json'
               - '.config/**'
@@ -69,12 +73,18 @@ jobs:
       - name: Restore
         run: |
           dotnet restore JsonApiToolkit.Tests/JsonApiToolkit.Tests.csproj
+          dotnet restore JsonApiToolkit.Client.Tests/JsonApiToolkit.Client.Tests.csproj
           if [[ "${{ matrix.tfm }}" == "net10.0" ]]; then
             dotnet restore JsonApiToolkit.TypeGen.Tests/JsonApiToolkit.TypeGen.Tests.csproj
           fi
 
       - name: Test
         run: dotnet test JsonApiToolkit.Tests/JsonApiToolkit.Tests.csproj
+          --configuration Release --framework ${{ matrix.tfm }}
+          --verbosity normal --no-restore
+
+      - name: Test Client
+        run: dotnet test JsonApiToolkit.Client.Tests/JsonApiToolkit.Client.Tests.csproj
           --configuration Release --framework ${{ matrix.tfm }}
           --verbosity normal --no-restore
 
@@ -115,6 +125,9 @@ jobs:
         run: |
           dotnet tool restore
           dotnet csharpier check .
+
+      - name: Test release marker script
+        run: python3 -I -m unittest discover -s .github/scripts -p "test_*.py"
 
       - name: Typegen drift check
         run: |
@@ -160,9 +173,17 @@ jobs:
       - name: Restore
         run: dotnet restore
 
+      - name: Build and Pack JsonApiToolkit.Core
+        if: startsWith(github.event.release.tag_name, 'core-v')
+        run: dotnet pack JsonApiToolkit.Core/JsonApiToolkit.Core.csproj -c Release --no-restore
+
       - name: Build and Pack JsonApiToolkit
-        if: ${{ !startsWith(github.event.release.tag_name, 'typegen-') }}
+        if: ${{ !startsWith(github.event.release.tag_name, 'core-v') && !startsWith(github.event.release.tag_name, 'client-v') && !startsWith(github.event.release.tag_name, 'typegen-') }}
         run: dotnet pack JsonApiToolkit/JsonApiToolkit.csproj -c Release --no-restore
+
+      - name: Build and Pack JsonApiToolkit.Client
+        if: startsWith(github.event.release.tag_name, 'client-v')
+        run: dotnet pack JsonApiToolkit.Client/JsonApiToolkit.Client.csproj -c Release --no-restore
 
       - name: Build and Pack JsonApiToolkit.TypeGen
         if: startsWith(github.event.release.tag_name, 'typegen-')

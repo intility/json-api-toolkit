@@ -8,6 +8,7 @@ nav:
       - build-query.md
       - typegen.md
       - typescript-client.md
+      - dotnet-client.md
       - error-handling.md
       - security.md
       - performance.md

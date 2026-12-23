@@ -1,23 +1,63 @@
 {
   "$schema": "https://raw.githubusercontent.com/googleapis/release-please/refs/heads/main/schemas/config.json",
+  "changelog-sections": [
+    {
+      "type": "feat",
+      "section": "Features"
+    },
+    {
+      "type": "fix",
+      "section": "Bug Fixes"
+    },
+    {
+      "type": "perf",
+      "section": "Performance Improvements"
+    },
+    {
+      "type": "revert",
+      "section": "Reverts"
+    },
+    {
+      "type": "refactor",
+      "section": "Code Refactoring"
+    },
+    {
+      "type": "docs",
+      "section": "Documentation"
+    },
+    {
+      "type": "style",
+      "section": "Styles"
+    },
+    {
+      "type": "build",
+      "section": "Build System"
+    },
+    {
+      "type": "ci",
+      "section": "CI"
+    },
+    {
+      "type": "test",
+      "section": "Tests",
+      "hidden": true
+    },
+    {
+      "type": "chore",
+      "section": "Miscellaneous",
+      "hidden": true
+    }
+  ],
+  "include-component-in-tag": false,
+  "include-commit-authors": true,
   "packages": {
     ".": {
       "release-type": "simple",
       "package-name": "Intility.JsonApiToolkit",
-      "include-component-in-tag": false,
-      "include-commit-authors": true,
-      "changelog-sections": [
-        { "type": "feat", "section": "Features" },
-        { "type": "fix", "section": "Bug Fixes" },
-        { "type": "perf", "section": "Performance Improvements" },
-        { "type": "revert", "section": "Reverts" },
-        { "type": "refactor", "section": "Code Refactoring" },
-        { "type": "docs", "section": "Documentation" },
-        { "type": "style", "section": "Styles" },
-        { "type": "build", "section": "Build System" },
-        { "type": "ci", "section": "CI" },
-        { "type": "test", "section": "Tests", "hidden": true },
-        { "type": "chore", "section": "Miscellaneous", "hidden": true }
+      "exclude-paths": [
+        "JsonApiToolkit.Core",
+        "JsonApiToolkit.Client",
+        "JsonApiToolkit.TypeGen"
       ],
       "extra-files": [
         {
@@ -27,6 +67,51 @@
         },
         "zensical.toml"
       ]
+    },
+    "JsonApiToolkit.Core": {
+      "release-type": "simple",
+      "component": "core",
+      "include-component-in-tag": true,
+      "bump-minor-pre-major": true,
+      "bump-patch-for-minor-pre-major": true,
+      "extra-files": [
+        {
+          "type": "xml",
+          "path": "JsonApiToolkit.Core.csproj",
+          "xpath": "//Project/PropertyGroup/Version"
+        }
+      ],
+      "initial-version": "0.1.0"
+    },
+    "JsonApiToolkit.Client": {
+      "release-type": "simple",
+      "component": "client",
+      "include-component-in-tag": true,
+      "bump-minor-pre-major": true,
+      "bump-patch-for-minor-pre-major": true,
+      "extra-files": [
+        {
+          "type": "xml",
+          "path": "JsonApiToolkit.Client.csproj",
+          "xpath": "//Project/PropertyGroup/Version"
+        }
+      ],
+      "initial-version": "0.1.0"
+    },
+    "JsonApiToolkit.TypeGen": {
+      "release-type": "simple",
+      "component": "typegen",
+      "include-component-in-tag": true,
+      "bump-minor-pre-major": true,
+      "bump-patch-for-minor-pre-major": true,
+      "extra-files": [
+        {
+          "type": "xml",
+          "path": "JsonApiToolkit.TypeGen.csproj",
+          "xpath": "//Project/PropertyGroup/Version"
+        }
+      ],
+      "initial-version": "0.1.0"
     }
   }
 }

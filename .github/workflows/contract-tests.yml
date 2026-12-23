@@ -28,6 +28,7 @@ jobs:
           filters: |
             contract:
               - 'JsonApiToolkit/**'
+              - 'JsonApiToolkit.Core/**'
               - 'samples/ContractApi/**'
               - 'clients/typescript/**'
               - '.github/workflows/contract-tests.yml'

@@ -29,6 +29,6 @@
     <!-- Reuses EntityMapper's attribute/relationship classification so the
          generated types can never drift from what the toolkit actually
          serializes on the wire. -->
-    <ProjectReference Include="..\JsonApiToolkit\JsonApiToolkit.csproj"/>
+    <ProjectReference Include="..\JsonApiToolkit.Core\JsonApiToolkit.Core.csproj"/>
   </ItemGroup>
 </Project>

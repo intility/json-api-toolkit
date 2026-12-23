@@ -1,3 +1,6 @@
 {
-  ".": "3.1.1"
+  ".": "3.1.1",
+  "JsonApiToolkit.Core": "0.0.0",
+  "JsonApiToolkit.Client": "0.0.0",
+  "JsonApiToolkit.TypeGen": "0.0.0"
 }

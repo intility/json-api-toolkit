@@ -1,0 +1,99 @@
+name: Mark Dependents
+
+# Commits release markers into .NET packages affected by shared or build
+# changes. Runs on every PR, stacked ones too (each PR's diff against its own
+# base becomes its squash commit), so no path or branch filters.
+#
+# pull_request_target: the push needs the release bot token, and this trigger
+# keeps the workflow and script on main, out of the PR's reach. Never run code
+# from pr/, pass PR fields through env only.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+
+concurrency:
+  group: mark-dependents-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  mark:
+    name: Mark dependent packages
+    if: >-
+      github.event.pull_request.head.repo.full_name == github.repository
+      && !startsWith(github.head_ref, 'release-please--')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        id: app-token
+        with:
+          client-id: ${{ vars.RELEASE_BOT_APP_ID }}
+          private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Check out the PR (data only)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.head_ref }}
+          path: pr
+          persist-credentials: false
+
+      - name: Check out the script from the base branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+          path: base
+          persist-credentials: false
+
+      - name: Mark
+        id: mark
+        working-directory: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          files=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}/files" --paginate)
+          changed_diff=$(jq -r '.[] | select(.filename == "Directory.Packages.props") | .patch // ""' <<<"$files" \
+            | sed -nE 's/^[-+].*PackageVersion Include="([^"]+)".*/\1/p' | sort -u)
+          changed_packages=()
+          if [ -n "$changed_diff" ]; then
+            mapfile -t changed_packages <<<"$changed_diff"
+          fi
+          packages_output=$(jq -r '.[].filename' <<<"$files" \
+            | python3 -I ../base/.github/scripts/mark-dependents.py "${changed_packages[@]}")
+          packages=()
+          if [ -n "$packages_output" ]; then
+            mapfile -t packages <<<"$packages_output"
+          fi
+          # Only this PR's markers: removing others' makes every stack rebase cascade.
+          git rm -q --ignore-unmatch -- "JsonApiToolkit*/.release-triggers/${PR_NUMBER}"
+          for pkg in "${packages[@]}"; do
+            dir="${pkg}/.release-triggers"
+            mkdir -p "$dir"
+            echo "$PR_NUMBER" > "${dir}/${PR_NUMBER}"
+            git add "${dir}/${PR_NUMBER}"
+            echo "Marked ${pkg}"
+          done
+          if git diff --cached --quiet; then
+            echo "Nothing to change."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -q -m "chore: mark dependent packages for release"
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Push
+        if: steps.mark.outputs.pushed == 'true'
+        working-directory: pr
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          set -euo pipefail
+          git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            "HEAD:refs/heads/${HEAD_REF}"

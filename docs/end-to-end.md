@@ -72,7 +72,7 @@ See [Getting Started](getting-started.md) and [Querying](querying.md) for the re
 ## 2. Generate the TypeScript types
 
 ```bash
-dotnet tool install Intility.JsonApiToolkit.TypeGen --prerelease
+dotnet tool install Intility.JsonApiToolkit.TypeGen
 dotnet build -c Release
 dotnet jsonapi-typegen --assembly bin/Release/net10.0/MyApi.dll --out api-types.gen.ts
 ```

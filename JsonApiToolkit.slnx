@@ -1,0 +1,17 @@
+<Solution>
+    <Configurations>
+        <Platform Name="Any CPU" />
+        <Platform Name="x64" />
+        <Platform Name="x86" />
+    </Configurations>
+    <Folder Name="/samples/">
+        <Project Path="samples/ContractApi/ContractApi.csproj" />
+    </Folder>
+    <Project Path="JsonApiToolkit.Client.Tests/JsonApiToolkit.Client.Tests.csproj" />
+    <Project Path="JsonApiToolkit.Client/JsonApiToolkit.Client.csproj" />
+    <Project Path="JsonApiToolkit.Core/JsonApiToolkit.Core.csproj" />
+    <Project Path="JsonApiToolkit.Tests/JsonApiToolkit.Tests.csproj" />
+    <Project Path="JsonApiToolkit.TypeGen.Tests/JsonApiToolkit.TypeGen.Tests.csproj" />
+    <Project Path="JsonApiToolkit.TypeGen/JsonApiToolkit.TypeGen.csproj" />
+    <Project Path="JsonApiToolkit/JsonApiToolkit.csproj" />
+</Solution>

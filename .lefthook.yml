@@ -27,8 +27,8 @@ pre-push:
   commands:
     dotnet-build:
       glob: "*.{cs,csproj,sln}"
-      run: dotnet build JsonApiToolkit.sln --configuration Release
-      fail_text: "Build failed! Run 'dotnet build JsonApiToolkit.sln' to see errors"
+      run: dotnet build JsonApiToolkit.slnx --configuration Release
+      fail_text: "Build failed! Run 'dotnet build JsonApiToolkit.slnx' to see errors"
 
     ts-check:
       root: "clients/typescript/"

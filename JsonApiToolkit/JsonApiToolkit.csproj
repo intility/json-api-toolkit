@@ -32,6 +32,9 @@
     <InternalsVisibleTo Include="JsonApiToolkit.TypeGen"/>
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\JsonApiToolkit.Core\JsonApiToolkit.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App"/>
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">

@@ -74,8 +74,8 @@ Conventional Commits, enforced indirectly by Release Please:
 | `fix:` | patch | |
 | `feat:` | minor | |
 | `feat!:` / `fix!:` | major | breaking change |
-| `perf:`, `refactor:`, `docs:`, `build:`, `ci:`, `test:`, `style:` | none | shows in changelog |
-| `chore:` | none | hidden from changelog |
+| `perf:`, `refactor:`, `docs:`, `build:`, `ci:`, `test:`, `style:` | patch | shows in changelog |
+| `chore:` | patch | hidden from changelog |
 
 Branch names: `feat/`, `fix/`, `refactor/`, `docs/`, `test/`, `chore/`, etc.
 
@@ -89,7 +89,9 @@ Branch names: `feat/`, `fix/`, `refactor/`, `docs/`, `test/`, `chore/`, etc.
 
 ## Releases
 
-Handled by [Release Please](https://github.com/googleapis/release-please). Merging to `main` updates a release PR that accumulates changes. Merging the release PR cuts a GitHub Release, publishes to NuGet, and bumps the version in `JsonApiToolkit.csproj` and `zensical.toml`.
+Handled by [Release Please](https://github.com/googleapis/release-please). Each .NET package has its own version: `Intility.JsonApiToolkit`, `Intility.JsonApiToolkit.Core`, `Intility.JsonApiToolkit.Client`, and `Intility.JsonApiToolkit.TypeGen`.
+Merging to `main` updates a release PR that accumulates changes. Merging the release PR cuts a GitHub Release, publishes the package to NuGet, and bumps the version in its `.csproj`. The main package also bumps `zensical.toml`.
+A change to `JsonApiToolkit.Core` or to a shared build file must bump every dependent package. The `mark-dependents` workflow commits a marker in each affected package directory so Release Please bumps it with the change.
 
 ## Questions
 
