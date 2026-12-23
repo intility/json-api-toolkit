@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <!-- Package metadata -->
+    <PackageId>Intility.JsonApiToolkit.Client</PackageId>
+    <Title>JsonApiToolkit Client</Title>
+    <Version>0.1.0</Version>
+    <Authors>Intility</Authors>
+    <Company>Intility</Company>
+    <Copyright>Copyright (c) Intility</Copyright>
+    <Description>Client for JSON:API endpoints built with JsonApiToolkit. Query building and parsing, typed resource mapping with include hydration, and error parsing.</Description>
+    <PackageTags>jsonapi;json-api;client;http;dotnet</PackageTags>
+    <RepositoryUrl>https://github.com/intility/json-api-toolkit</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/intility/json-api-toolkit</PackageProjectUrl>
+    <PackageIcon>intility-logo.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+
+    <!-- Generate XML documentation -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\JsonApiToolkit.Core\JsonApiToolkit.Core.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\"/>
+    <None Include="..\assets\intility-logo.png" Pack="true" Visible="false" PackagePath="\"/>
+  </ItemGroup>
+</Project>

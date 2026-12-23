@@ -175,6 +175,6 @@ test-all: check test test-contract (typegen "--check")
 clean:
     #!/usr/bin/env bash
     set -uo pipefail
-    dotnet clean JsonApiToolkit.sln > /dev/null 2>&1 || true
+    dotnet clean JsonApiToolkit.slnx > /dev/null 2>&1 || true
     find . -type d \( -name bin -o -name obj \) -prune -exec rm -rf {} +
     echo "Cleaned build artifacts."

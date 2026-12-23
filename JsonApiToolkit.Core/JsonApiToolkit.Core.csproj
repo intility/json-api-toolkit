@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+
+    <!-- Package metadata -->
+    <PackageId>Intility.JsonApiToolkit.Core</PackageId>
+    <Title>JsonApiToolkit Core</Title>
+    <Version>0.1.0</Version>
+    <Authors>Intility</Authors>
+    <Company>Intility</Company>
+    <Copyright>Copyright (c) Intility</Copyright>
+    <Description>Wire models, resource attribute, and resource classification shared by JsonApiToolkit packages.</Description>
+    <PackageTags>jsonapi;json-api;dotnet</PackageTags>
+    <RepositoryUrl>https://github.com/intility/json-api-toolkit</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl>https://github.com/intility/json-api-toolkit</PackageProjectUrl>
+    <PackageIcon>intility-logo.png</PackageIcon>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+
+    <!-- Generate XML documentation -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="JsonApiToolkit"/>
+    <InternalsVisibleTo Include="JsonApiToolkit.Tests"/>
+    <InternalsVisibleTo Include="JsonApiToolkit.TypeGen"/>
+    <InternalsVisibleTo Include="JsonApiToolkit.Client"/>
+    <InternalsVisibleTo Include="JsonApiToolkit.Client.Tests"/>
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\"/>
+    <None Include="..\assets\intility-logo.png" Pack="true" Visible="false" PackagePath="\"/>
+  </ItemGroup>
+</Project>

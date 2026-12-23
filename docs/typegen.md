@@ -6,11 +6,9 @@ It reuses JsonApiToolkit's own attribute and relationship classification, so the
 ## Installation
 
 ```bash
-dotnet tool install Intility.JsonApiToolkit.TypeGen --prerelease
+dotnet tool install Intility.JsonApiToolkit.TypeGen
 ```
 
-> [!NOTE]
-> The tool is pre-release. Drop `--prerelease` once a stable version ships.
 
 ## Mark your resources
 

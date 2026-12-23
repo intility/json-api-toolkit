@@ -6,7 +6,7 @@ It reuses the classification [JsonApiToolkit](https://www.nuget.org/packages/Int
 ## Installation
 
 ```bash
-dotnet tool install Intility.JsonApiToolkit.TypeGen --prerelease
+dotnet tool install Intility.JsonApiToolkit.TypeGen
 ```
 
 ## Usage
