@@ -75,7 +75,7 @@ jobs:
             dir="${pkg}/.release-triggers"
             mkdir -p "$dir"
             echo "$PR_NUMBER" > "${dir}/${PR_NUMBER}"
-            git add "${dir}/${PR_NUMBER}"
+            git add -- "${dir}/${PR_NUMBER}"
             echo "Marked ${pkg}"
           done
           if git diff --cached --quiet; then
