@@ -36,6 +36,11 @@ hooks:
 setup-ts:
     cd {{ts}} && mise exec -- pnpm install
 
+# Install TypeScript client dependencies when missing (e.g. a new worktree)
+[group('setup')]
+deps-ts:
+    @test -x {{ts}}/node_modules/.bin/vp || (cd {{ts}} && mise exec -- pnpm install --frozen-lockfile)
+
 # ---------------------------------------------------------------------------
 # Docs
 # ---------------------------------------------------------------------------
@@ -58,7 +63,7 @@ docs:
 
 # Format all code (.NET + TypeScript) in parallel
 [group('quality')]
-format:
+format: deps-ts
     #!/usr/bin/env bash
     set -uo pipefail
     pids=()
@@ -75,17 +80,17 @@ format-dotnet:
 
 # Format the TypeScript client only (Oxfmt)
 [group('quality')]
-format-ts:
+format-ts: deps-ts
     cd {{ts}} && mise exec -- vp fmt
 
 # Lint and type-check the TypeScript client (Oxlint + tsgo)
 [group('quality')]
-lint:
+lint: deps-ts
     cd {{ts}} && mise exec -- vp check --no-fmt
 
 # Type-check and format-check everything, no fixes (.NET + TypeScript) in parallel
 [group('quality')]
-check:
+check: deps-ts
     #!/usr/bin/env bash
     set -uo pipefail
     pids=()
@@ -97,7 +102,7 @@ check:
 
 # Run .NET + TypeScript unit tests in parallel (excludes the contract suite; see test-contract)
 [group('quality')]
-test:
+test: deps-ts
     #!/usr/bin/env bash
     set -uo pipefail
     pids=()
@@ -114,17 +119,17 @@ test-dotnet:
 
 # TypeScript client unit tests only
 [group('quality')]
-test-ts:
+test-ts: deps-ts
     cd {{ts}} && mise exec -- vp test src/
 
 # Build the TypeScript client (dist/)
 [group('quality')]
-build-ts:
+build-ts: deps-ts
     cd {{ts}} && mise exec -- vp pack
 
 # Build & run ContractApi (default + all-strict-opt-ins), run the Vitest contract suite, then stop the servers
 [group('quality')]
-test-contract:
+test-contract: deps-ts
     #!/usr/bin/env bash
     set -euo pipefail
     dotnet build {{sample}} --configuration Release --framework net10.0
