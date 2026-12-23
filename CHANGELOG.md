@@ -1,5 +1,12 @@
 # Changelog
 
+## [3.2.0](https://github.com/intility/json-api-toolkit/compare/v3.1.1...v3.2.0) (2026-12-23)
+
+
+### Features
+
+* **client:** add typed .NET client and split package releases ([#317](https://github.com/intility/json-api-toolkit/issues/317)) ([454bac0](https://github.com/intility/json-api-toolkit/commit/454bac04e0e230b7befbaefb74499a90eb28aec2))
+
 ## [3.1.1](https://github.com/intility/json-api-toolkit/compare/v3.1.0...v3.1.1) (2026-12-21)
 
 
