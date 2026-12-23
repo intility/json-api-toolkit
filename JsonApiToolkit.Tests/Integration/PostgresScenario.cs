@@ -8,9 +8,10 @@ namespace JsonApiToolkit.Tests.Integration;
 public static class ScenarioData
 {
     public const int DefaultRowCount = 5;
-    public const int AuthorCount = 3;
+    public const int MaxAuthorCount = 50;
     public const int CommentsPerArticle = 3;
     public const int TagsPerArticle = 2;
+    public const int ReactionsPerComment = 2;
     public const string RowCountVariable = "JSONAPI_TEST_ROW_COUNT";
 
     /// <summary>
@@ -18,6 +19,11 @@ public static class ScenarioData
     /// </summary>
     public static int RowCount =>
         ParseRowCount(Environment.GetEnvironmentVariable(RowCountVariable));
+
+    /// <summary>
+    /// Author count for the seed data, capped for small row counts so all seeded authors are referenced.
+    /// </summary>
+    public static int AuthorCount => Math.Min(MaxAuthorCount, RowCount);
 
     public static int ParseRowCount(string? value)
     {
@@ -34,59 +40,60 @@ public static class ScenarioData
 
     public static async Task SeedAsync(ScenarioDbContext context)
     {
+        context.Database.SetCommandTimeout(TimeSpan.FromMinutes(2));
         int articleCount = RowCount;
-        List<ScenarioAuthor> authors = Enumerable
-            .Range(1, AuthorCount)
-            .Select(id => new ScenarioAuthor { Id = id, Name = $"Sample Author {id}" })
-            .ToList();
-        List<ScenarioArticle> articles = new();
-        List<ScenarioComment> comments = new();
-        List<ScenarioTag> tags = new();
-        int commentId = 1;
-        int tagId = 1;
+        int authorCount = AuthorCount;
+        int commentCount = articleCount * CommentsPerArticle;
 
-        for (int articleId = 1; articleId <= articleCount; articleId++)
-        {
-            articles.Add(
-                new ScenarioArticle
-                {
-                    Id = articleId,
-                    Title = $"Sample Article {articleId}",
-                    AuthorId = ((articleId - 1) % AuthorCount) + 1,
-                }
-            );
-
-            for (int commentNumber = 1; commentNumber <= CommentsPerArticle; commentNumber++)
-            {
-                comments.Add(
-                    new ScenarioComment
-                    {
-                        Id = commentId++,
-                        Text = $"Sample comment {commentNumber} on article {articleId}",
-                        ArticleId = articleId,
-                        AuthorId = ((articleId + commentNumber - 2) % AuthorCount) + 1,
-                    }
-                );
-            }
-
-            for (int tagNumber = 1; tagNumber <= TagsPerArticle; tagNumber++)
-            {
-                tags.Add(
-                    new ScenarioTag
-                    {
-                        Id = tagId++,
-                        Name = $"Sample tag {tagNumber} on article {articleId}",
-                        ArticleId = articleId,
-                    }
-                );
-            }
-        }
-
-        context.Authors.AddRange(authors);
-        context.Articles.AddRange(articles);
-        context.Comments.AddRange(comments);
-        context.Tags.AddRange(tags);
-        await context.SaveChangesAsync();
+        await context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO "Authors" ("Id", "Name")
+            SELECT g, 'Sample Author ' || g
+            FROM generate_series(1, {authorCount}) AS g
+            """
+        );
+        await context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO "Articles" ("Id", "Title", "AuthorId")
+            SELECT g, 'Sample Article ' || g, ((g - 1) % {authorCount}) + 1
+            FROM generate_series(1, {articleCount}) AS g
+            """
+        );
+        await context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO "Comments" ("Id", "Text", "ArticleId", "AuthorId")
+            SELECT
+                (a - 1) * {CommentsPerArticle} + n,
+                'Sample comment ' || n || ' on article ' || a,
+                a,
+                ((a + n - 2) % {authorCount}) + 1
+            FROM generate_series(1, {articleCount}) AS a
+            CROSS JOIN generate_series(1, {CommentsPerArticle}) AS n
+            """
+        );
+        await context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO "Tags" ("Id", "Name", "ArticleId")
+            SELECT
+                (a - 1) * {TagsPerArticle} + n,
+                'Sample tag ' || n || ' on article ' || a,
+                a
+            FROM generate_series(1, {articleCount}) AS a
+            CROSS JOIN generate_series(1, {TagsPerArticle}) AS n
+            """
+        );
+        await context.Database.ExecuteSqlAsync(
+            $"""
+            INSERT INTO "Reactions" ("Id", "Kind", "CommentId", "AuthorId")
+            SELECT
+                (c - 1) * {ReactionsPerComment} + n,
+                CASE n WHEN 1 THEN 'like' ELSE 'heart' END,
+                c,
+                ((c + n - 1) % {authorCount}) + 1
+            FROM generate_series(1, {commentCount}) AS c
+            CROSS JOIN generate_series(1, {ReactionsPerComment}) AS n
+            """
+        );
     }
 }
 
@@ -118,6 +125,20 @@ public class ScenarioComment
 
     public int AuthorId { get; set; }
     public ScenarioAuthor? Author { get; set; }
+
+    public List<ScenarioReaction> Reactions { get; set; } = new();
+}
+
+public class ScenarioReaction
+{
+    public int Id { get; set; }
+    public string Kind { get; set; } = string.Empty;
+
+    public int CommentId { get; set; }
+    public ScenarioComment? Comment { get; set; }
+
+    public int AuthorId { get; set; }
+    public ScenarioAuthor? Author { get; set; }
 }
 
 public class ScenarioTag
@@ -138,6 +159,7 @@ public class ScenarioDbContext : DbContext
     public DbSet<ScenarioAuthor> Authors => Set<ScenarioAuthor>();
     public DbSet<ScenarioComment> Comments => Set<ScenarioComment>();
     public DbSet<ScenarioTag> Tags => Set<ScenarioTag>();
+    public DbSet<ScenarioReaction> Reactions => Set<ScenarioReaction>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -164,5 +186,17 @@ public class ScenarioDbContext : DbContext
             .HasOne(c => c.Author)
             .WithMany()
             .HasForeignKey(c => c.AuthorId);
+
+        modelBuilder
+            .Entity<ScenarioComment>()
+            .HasMany(c => c.Reactions)
+            .WithOne(r => r.Comment)
+            .HasForeignKey(r => r.CommentId);
+
+        modelBuilder
+            .Entity<ScenarioReaction>()
+            .HasOne(r => r.Author)
+            .WithMany()
+            .HasForeignKey(r => r.AuthorId);
     }
 }

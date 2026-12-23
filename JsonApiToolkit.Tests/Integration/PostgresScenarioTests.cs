@@ -51,6 +51,71 @@ public class PostgresScenarioTests : IClassFixture<PostgresScenarioHostFixture>
     }
 
     [Fact]
+    public async Task GetArticlesAsync_WithDeepNestedIncludeAndPageSize_ReturnsPageSliceAsync()
+    {
+        PostgresScenarioHost host = _host;
+
+        HttpResponseMessage response = await QueryMetrics.MeasureAsync(host, () =>
+            host.Client.GetAsync(
+                "/api/scenario/articles?include=comments.reactions.author"
+                    + "&page[number]=1&page[size]=100&sort=id"
+            )
+        );
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        JsonApiCollectionDocument<ResourceObject> document = await host.ReadCollectionDocumentAsync(
+            response
+        );
+        int expectedArticles = Math.Min(ScenarioData.RowCount, 100);
+        Assert.Equal(expectedArticles, document.Data.Count());
+        Assert.NotNull(document.Included);
+        Assert.Equal(
+            expectedArticles * ScenarioData.CommentsPerArticle,
+            document.Included.Count(IsType("scenarioComment"))
+        );
+        Assert.Equal(
+            expectedArticles * ScenarioData.CommentsPerArticle * ScenarioData.ReactionsPerComment,
+            document.Included.Count(IsType("scenarioReaction"))
+        );
+        Assert.Contains("scenarioAuthor", document.Included.Select(resource => resource.Type));
+    }
+
+    [Fact]
+    public async Task GetArticlesAsync_WithUnfilteredCollectionIncludesAndPageSize_ReturnsPageSliceAsync()
+    {
+        PostgresScenarioHost host = _host;
+
+        HttpResponseMessage response = await QueryMetrics.MeasureAsync(host, () =>
+            host.Client.GetAsync(
+                "/api/scenario/articles?include=comments,tags"
+                    + "&page[number]=1&page[size]=100&sort=id"
+            )
+        );
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        JsonApiCollectionDocument<ResourceObject> document = await host.ReadCollectionDocumentAsync(
+            response
+        );
+        int expectedArticles = Math.Min(ScenarioData.RowCount, 100);
+        Assert.Equal(expectedArticles, document.Data.Count());
+        Assert.NotNull(document.Included);
+        Assert.Equal(
+            expectedArticles * ScenarioData.CommentsPerArticle,
+            document.Included.Count(IsType("scenarioComment"))
+        );
+        Assert.Equal(
+            expectedArticles * ScenarioData.TagsPerArticle,
+            document.Included.Count(IsType("scenarioTag"))
+        );
+        Assert.NotNull(document.Meta);
+        Assert.True(document.Meta.TryGetValue("pagination", out object? pagination));
+        Assert.Equal(
+            ScenarioData.RowCount,
+            ((JsonElement)pagination!).GetProperty("totalResources").GetInt32()
+        );
+    }
+
+    [Fact]
     public async Task MeasureAsync_WithMetricsPathVariableSet_WritesScenarioReport()
     {
         PostgresScenarioHost host = _host;

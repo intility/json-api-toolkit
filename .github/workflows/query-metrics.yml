@@ -49,12 +49,14 @@ jobs:
         working-directory: base
         env:
           JSONAPI_TEST_METRICS_PATH: ${{ github.workspace }}/metrics/base.json
+          JSONAPI_TEST_ROW_COUNT: 10000
         run: dotnet test JsonApiToolkit.Tests/JsonApiToolkit.Tests.csproj --configuration Release --framework net11.0 --filter "FullyQualifiedName~JsonApiToolkit.Tests.Integration"
 
       - name: Run head integration tests
         working-directory: head
         env:
           JSONAPI_TEST_METRICS_PATH: ${{ github.workspace }}/metrics/head.json
+          JSONAPI_TEST_ROW_COUNT: 10000
         run: dotnet test JsonApiToolkit.Tests/JsonApiToolkit.Tests.csproj --configuration Release --framework net11.0 --filter "FullyQualifiedName~JsonApiToolkit.Tests.Integration"
 
       - name: Compare query metrics
