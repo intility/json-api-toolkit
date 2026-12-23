@@ -107,7 +107,7 @@ internal static class FileBasedTool
         DirectoryInfo? directory = new(AppContext.BaseDirectory);
         while (directory is not null)
         {
-            if (File.Exists(Path.Combine(directory.FullName, "JsonApiToolkit.sln")))
+            if (File.Exists(Path.Combine(directory.FullName, "JsonApiToolkit.slnx")))
                 return directory.FullName;
             directory = directory.Parent;
         }
