@@ -61,7 +61,15 @@ jobs:
         env:
           JSONAPI_TEST_METRICS_PATH: ${{ github.workspace }}/metrics/head.json
           JSONAPI_TEST_ROW_COUNT: 10000
-        run: dotnet test JsonApiToolkit.Tests/JsonApiToolkit.Tests.csproj --configuration Release --framework net11.0 --filter "FullyQualifiedName~JsonApiToolkit.Tests.Integration"
+        run: dotnet test JsonApiToolkit.Tests/JsonApiToolkit.Tests.csproj --configuration Release --framework net11.0 --filter "FullyQualifiedName~JsonApiToolkit.Tests.Integration" --results-directory "${{ github.workspace }}/trx" --logger "trx;LogFileName=head.trx"
+
+      - name: Upload trx
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: trx-head
+          path: trx/head.trx
+          if-no-files-found: ignore
 
       - name: Compare query metrics
         run: |
