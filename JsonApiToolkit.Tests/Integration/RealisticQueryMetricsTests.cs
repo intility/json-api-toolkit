@@ -26,19 +26,7 @@ public class RealisticQueryMetricsTests : IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        string? previous = Environment.GetEnvironmentVariable(ScenarioData.RowCountVariable);
-        Environment.SetEnvironmentVariable(
-            ScenarioData.RowCountVariable,
-            ScenarioRowCount.ToString()
-        );
-        try
-        {
-            _host = await PostgresScenarioHost.StartAsync(_postgres);
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(ScenarioData.RowCountVariable, previous);
-        }
+        _host = await PostgresScenarioHost.StartAsync(_postgres, rowCount: ScenarioRowCount);
     }
 
     public async Task DisposeAsync()
@@ -82,46 +70,34 @@ public class RealisticQueryMetricsTests : IAsyncLifetime
         await using ScenarioDbContext context = new(options);
         await context.Database.EnsureCreatedAsync();
 
-        string? previous = Environment.GetEnvironmentVariable(ScenarioData.RowCountVariable);
-        Environment.SetEnvironmentVariable(ScenarioData.RowCountVariable, SeedRowCount.ToString());
+        _postgres.Commands.Clear();
+        await ScenarioData.SeedAsync(context, SeedRowCount);
+        IReadOnlyList<string> commands = _postgres.Commands.Commands;
 
-        try
-        {
-            _postgres.Commands.Clear();
-            await ScenarioData.SeedAsync(context);
-            IReadOnlyList<string> commands = _postgres.Commands.Commands;
+        int insertCommands = commands.Count(command =>
+            command.Contains("INSERT INTO", StringComparison.OrdinalIgnoreCase)
+        );
+        Assert.InRange(insertCommands, 1, 5);
+        Assert.Equal(SeedRowCount, await context.Articles.CountAsync());
+        Assert.Equal(
+            SeedRowCount * ScenarioData.CommentsPerArticle,
+            await context.Comments.CountAsync()
+        );
+        Assert.Equal(SeedRowCount * ScenarioData.TagsPerArticle, await context.Tags.CountAsync());
+        Assert.Equal(
+            SeedRowCount * ScenarioData.CommentsPerArticle * ReactionsPerComment,
+            await context
+                .Database.SqlQueryRaw<int>("SELECT count(*)::int AS \"Value\" FROM \"Reactions\"")
+                .SingleAsync()
+        );
+        Assert.Equal(
+            Math.Min(ScenarioData.MaxAuthorCount, SeedRowCount),
+            await context.Authors.CountAsync()
+        );
 
-            int insertCommands = commands.Count(command =>
-                command.Contains("INSERT INTO", StringComparison.OrdinalIgnoreCase)
-            );
-            Assert.InRange(insertCommands, 1, 5);
-            Assert.Equal(SeedRowCount, await context.Articles.CountAsync());
-            Assert.Equal(
-                SeedRowCount * ScenarioData.CommentsPerArticle,
-                await context.Comments.CountAsync()
-            );
-            Assert.Equal(
-                SeedRowCount * ScenarioData.TagsPerArticle,
-                await context.Tags.CountAsync()
-            );
-            Assert.Equal(
-                SeedRowCount * ScenarioData.CommentsPerArticle * ReactionsPerComment,
-                await context
-                    .Database.SqlQueryRaw<int>(
-                        "SELECT count(*)::int AS \"Value\" FROM \"Reactions\""
-                    )
-                    .SingleAsync()
-            );
-            Assert.Equal(ScenarioData.AuthorCount, await context.Authors.CountAsync());
-
-            ScenarioArticle first = await context.Articles.SingleAsync(article => article.Id == 1);
-            Assert.Equal("Sample Article 1", first.Title);
-            Assert.Equal(1, first.AuthorId);
-        }
-        finally
-        {
-            Environment.SetEnvironmentVariable(ScenarioData.RowCountVariable, previous);
-        }
+        ScenarioArticle first = await context.Articles.SingleAsync(article => article.Id == 1);
+        Assert.Equal("Sample Article 1", first.Title);
+        Assert.Equal(1, first.AuthorId);
     }
 
     private static int CountType(JsonApiCollectionDocument<ResourceObject> document, string type) =>

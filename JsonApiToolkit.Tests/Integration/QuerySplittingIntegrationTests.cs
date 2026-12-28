@@ -15,7 +15,7 @@ namespace JsonApiToolkit.Tests.Integration;
 /// <summary>
 /// Integration tests that run against Postgres to observe query splitting.
 /// </summary>
-[Collection(PostgresCollection.Name)]
+[Collection(PostgresCollection3.Name3)]
 public class QuerySplittingIntegrationTests : IAsyncLifetime
 {
     private readonly PostgresFixture _postgres;

@@ -9,7 +9,7 @@ namespace JsonApiToolkit.Tests.Integration;
 /// <summary>
 /// Checks the SQL shape of filter operators, groups, and relationship paths against Postgres.
 /// </summary>
-[Collection(PostgresCollection.Name)]
+[Collection(PostgresCollection3.Name3)]
 public class FilterSqlShapeTests : IClassFixture<PostgresScenarioHostFixture>
 {
     private readonly PostgresScenarioHost _host;

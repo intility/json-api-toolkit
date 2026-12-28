@@ -38,7 +38,8 @@ public sealed class PostgresScenarioHost : IAsyncDisposable
 
     public static async Task<PostgresScenarioHost> StartAsync(
         PostgresFixture postgres,
-        QuerySplittingBehavior? querySplitting = null
+        QuerySplittingBehavior? querySplitting = null,
+        int? rowCount = null
     )
     {
         string connectionString = await postgres.CreateDatabaseAsync();
@@ -78,7 +79,7 @@ public sealed class PostgresScenarioHost : IAsyncDisposable
             ScenarioDbContext context =
                 scope.ServiceProvider.GetRequiredService<ScenarioDbContext>();
             await context.Database.EnsureCreatedAsync();
-            await ScenarioData.SeedAsync(context);
+            await ScenarioData.SeedAsync(context, rowCount);
             await host.StartAsync();
         }
         catch

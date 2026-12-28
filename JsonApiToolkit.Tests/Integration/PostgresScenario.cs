@@ -38,11 +38,11 @@ public static class ScenarioData
         return count;
     }
 
-    public static async Task SeedAsync(ScenarioDbContext context)
+    public static async Task SeedAsync(ScenarioDbContext context, int? rowCount = null)
     {
         context.Database.SetCommandTimeout(TimeSpan.FromMinutes(2));
-        int articleCount = RowCount;
-        int authorCount = AuthorCount;
+        int articleCount = rowCount ?? RowCount;
+        int authorCount = Math.Min(MaxAuthorCount, articleCount);
         int commentCount = articleCount * CommentsPerArticle;
 
         await context.Database.ExecuteSqlAsync(

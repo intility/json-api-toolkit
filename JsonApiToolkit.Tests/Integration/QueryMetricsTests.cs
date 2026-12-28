@@ -7,19 +7,18 @@ public class QueryMetricsTests
     public async Task MeasureAsync_WithMetricsPathSet_RunsScenarioThreeTimesAsync()
     {
         string path = Path.Combine(Path.GetTempPath(), $"jsonapi-metrics-{Guid.NewGuid():N}.json");
-        string? previousPath = Environment.GetEnvironmentVariable(QueryMetrics.PathVariable);
-        Environment.SetEnvironmentVariable(QueryMetrics.PathVariable, path);
 
         try
         {
             int calls = 0;
-            int result = await QueryMetrics.MeasureAsync(
+            int result = await QueryMetrics.MeasureWithPathAsync(
                 new CommandRecorder(),
                 () =>
                 {
                     calls++;
                     return Task.FromResult(42);
                 },
+                path,
                 "RepeatedScenario"
             );
 
@@ -29,7 +28,6 @@ public class QueryMetricsTests
         }
         finally
         {
-            Environment.SetEnvironmentVariable(QueryMetrics.PathVariable, previousPath);
             File.Delete(path);
         }
     }
