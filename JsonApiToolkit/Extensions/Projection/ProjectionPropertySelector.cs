@@ -68,20 +68,19 @@ internal static class ProjectionPropertySelector
                 return [];
 
             var derivedTypes = new List<Type>();
-            foreach (Assembly assembly in AppDomain.CurrentDomain.GetAssemblies())
+            IEnumerable<Assembly> assemblies = AppDomain
+                .CurrentDomain.GetAssemblies()
+                .Where(assembly => !assembly.IsDynamic);
+            foreach (Assembly assembly in assemblies)
             {
-                if (assembly.IsDynamic)
-                    continue;
-
-                foreach (Type type in GetAssemblyTypes(assembly))
-                {
-                    if (
+                IEnumerable<Type> types = GetAssemblyTypes(assembly)
+                    .Where(type =>
                         type != baseType
                         && !type.ContainsGenericParameters
                         && baseType.IsAssignableFrom(type)
-                    )
-                        derivedTypes.Add(type);
-                }
+                    );
+                foreach (Type type in types)
+                    derivedTypes.Add(type);
             }
 
             derivedTypes.Sort((a, b) => string.CompareOrdinal(a.FullName, b.FullName));
