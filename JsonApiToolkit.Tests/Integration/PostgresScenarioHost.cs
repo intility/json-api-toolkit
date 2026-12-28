@@ -154,6 +154,41 @@ public sealed class PostgresScenarioHostFixture : IAsyncLifetime
     }
 }
 
+/// <summary>
+/// Starts one single-query and one split-query scenario host per test class on the shared Postgres fixture.
+/// </summary>
+public sealed class IncludeSqlShapeHostFixture : IAsyncLifetime
+{
+    private readonly PostgresFixture _postgres;
+
+    public IncludeSqlShapeHostFixture(PostgresFixture postgres)
+    {
+        _postgres = postgres;
+    }
+
+    public PostgresScenarioHost SingleQueryHost { get; private set; } = null!;
+
+    public PostgresScenarioHost SplitQueryHost { get; private set; } = null!;
+
+    public async Task InitializeAsync()
+    {
+        SingleQueryHost = await PostgresScenarioHost.StartAsync(
+            _postgres,
+            QuerySplittingBehavior.SingleQuery
+        );
+        SplitQueryHost = await PostgresScenarioHost.StartAsync(
+            _postgres,
+            QuerySplittingBehavior.SplitQuery
+        );
+    }
+
+    public async Task DisposeAsync()
+    {
+        await SingleQueryHost.DisposeAsync();
+        await SplitQueryHost.DisposeAsync();
+    }
+}
+
 [ApiController]
 [Route("api/scenario/articles")]
 public class ScenarioController : JsonApiController
