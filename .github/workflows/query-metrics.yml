@@ -9,21 +9,84 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  compare:
-    name: Compare query metrics
+  metrics:
+    name: Integration tests (${{ matrix.variant }})
+    if: >-
+      !startsWith(github.head_ref, 'release-please--') &&
+      (github.event.action != 'labeled' && github.event.action != 'unlabeled' ||
+       github.event.label.name == 'query-shape-change')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [base, head]
 
     steps:
-      - name: Checkout base
+      - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
-          path: base
+          ref: ${{ matrix.variant == 'base' && github.event.pull_request.base.sha || github.event.pull_request.head.sha }}
+          path: src
           persist-credentials: false
 
+      # Duration measurement must be identical on both sides, so the base run uses the head metrics harness.
+      - name: Checkout head metrics harness
+        if: matrix.variant == 'base'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: harness
+          sparse-checkout: |
+            /JsonApiToolkit.Tests/Integration/
+            /global.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+
+      - name: Align base metrics harness with head
+        if: matrix.variant == 'base'
+        run: cp harness/JsonApiToolkit.Tests/Integration/QueryMetrics.cs src/JsonApiToolkit.Tests/Integration/QueryMetrics.cs
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: src/global.json
+          cache: true
+          cache-dependency-path: |
+            src/**/*.csproj
+            src/Directory.Packages.props
+
+      - name: Setup .NET (head)
+        if: matrix.variant == 'base'
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: harness/global.json
+
+      - name: Run integration tests
+        working-directory: src
+        env:
+          JSONAPI_TEST_METRICS_PATH: ${{ github.workspace }}/metrics/${{ matrix.variant }}.json
+          JSONAPI_TEST_ROW_COUNT: 10000
+        run: dotnet test JsonApiToolkit.Tests/JsonApiToolkit.Tests.csproj --configuration Release --framework net11.0 --filter "FullyQualifiedName~JsonApiToolkit.Tests.Integration"
+
+      - name: Upload metrics
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: metrics-${{ matrix.variant }}
+          path: metrics/${{ matrix.variant }}.json
+          if-no-files-found: error
+
+  compare:
+    name: Compare query metrics
+    needs: metrics
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
       - name: Checkout head
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -31,37 +94,22 @@ jobs:
           path: head
           persist-credentials: false
 
+      - name: Download base metrics
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: metrics-base
+          path: metrics
+
+      - name: Download head metrics
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: metrics-head
+          path: metrics
+
       - name: Setup .NET
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: head/global.json
-          cache: true
-          cache-dependency-path: |
-            **/*.csproj
-            **/Directory.Packages.props
-
-      - name: Setup .NET (base)
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          global-json-file: base/global.json
-
-      # Duration measurement must be identical on both sides, so the base run uses the head metrics harness.
-      - name: Align base metrics harness with head
-        run: cp head/JsonApiToolkit.Tests/Integration/QueryMetrics.cs base/JsonApiToolkit.Tests/Integration/QueryMetrics.cs
-
-      - name: Run base integration tests
-        working-directory: base
-        env:
-          JSONAPI_TEST_METRICS_PATH: ${{ github.workspace }}/metrics/base.json
-          JSONAPI_TEST_ROW_COUNT: 10000
-        run: dotnet test JsonApiToolkit.Tests/JsonApiToolkit.Tests.csproj --configuration Release --framework net11.0 --filter "FullyQualifiedName~JsonApiToolkit.Tests.Integration"
-
-      - name: Run head integration tests
-        working-directory: head
-        env:
-          JSONAPI_TEST_METRICS_PATH: ${{ github.workspace }}/metrics/head.json
-          JSONAPI_TEST_ROW_COUNT: 10000
-        run: dotnet test JsonApiToolkit.Tests/JsonApiToolkit.Tests.csproj --configuration Release --framework net11.0 --filter "FullyQualifiedName~JsonApiToolkit.Tests.Integration"
 
       - name: Compare query metrics
         run: |
