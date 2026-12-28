@@ -464,10 +464,12 @@ public sealed class JsonApiClient
                 && attributes.ValueKind == JsonValueKind.Object
             )
             {
-                foreach (PropertyInfo property in EntityMapper.GetAttributeProperties(clrType))
+                foreach (
+                    PropertyInfo property in EntityMapper
+                        .GetAttributeProperties(clrType)
+                        .Where(property => property.CanWrite)
+                )
                 {
-                    if (!property.CanWrite)
-                        continue;
                     string wireName = EntityMapper.GetAttributeName(property);
                     if (!attributes.TryGetProperty(wireName, out JsonElement value))
                         continue;
@@ -487,10 +489,12 @@ public sealed class JsonApiClient
                 && relationships.ValueKind == JsonValueKind.Object
             )
             {
-                foreach (PropertyInfo property in EntityMapper.GetRelationshipProperties(clrType))
+                foreach (
+                    PropertyInfo property in EntityMapper
+                        .GetRelationshipProperties(clrType)
+                        .Where(property => property.CanWrite)
+                )
                 {
-                    if (!property.CanWrite)
-                        continue;
                     string wireName = property.Name.ToCamelCase();
                     if (
                         !relationships.TryGetProperty(wireName, out JsonElement relationship)
