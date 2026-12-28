@@ -8,7 +8,7 @@ namespace JsonApiToolkit.Tests.Integration;
 /// <summary>
 /// Checks the SQL shape of the main query paths against Postgres.
 /// </summary>
-[Collection(PostgresCollection.Name)]
+[Collection(PostgresCollection2.Name2)]
 public class SqlShapeTests : IClassFixture<PostgresScenarioHostFixture>
 {
     private readonly PostgresScenarioHost _host;

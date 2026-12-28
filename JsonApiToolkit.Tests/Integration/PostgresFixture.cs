@@ -14,6 +14,21 @@ public sealed class PostgresCollection : ICollectionFixture<PostgresFixture>
 }
 
 /// <summary>
+/// Additional Postgres collections so xUnit runs their test classes in parallel.
+/// </summary>
+[CollectionDefinition(Name2)]
+public sealed class PostgresCollection2 : ICollectionFixture<PostgresFixture>
+{
+    public const string Name2 = "Postgres2";
+}
+
+[CollectionDefinition(Name3)]
+public sealed class PostgresCollection3 : ICollectionFixture<PostgresFixture>
+{
+    public const string Name3 = "Postgres3";
+}
+
+/// <summary>
 /// Starts one Postgres container for the test run and records executed SQL commands.
 /// </summary>
 public sealed class PostgresFixture : IAsyncLifetime

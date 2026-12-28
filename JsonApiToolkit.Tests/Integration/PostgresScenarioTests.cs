@@ -5,7 +5,7 @@ using JsonApiToolkit.Models.Resources;
 
 namespace JsonApiToolkit.Tests.Integration;
 
-[Collection(PostgresCollection.Name)]
+[Collection(PostgresCollection2.Name2)]
 public class PostgresScenarioTests : IClassFixture<PostgresScenarioHostFixture>
 {
     private readonly PostgresScenarioHost _host;
@@ -116,22 +116,23 @@ public class PostgresScenarioTests : IClassFixture<PostgresScenarioHostFixture>
     }
 
     [Fact]
-    public async Task MeasureAsync_WithMetricsPathVariableSet_WritesScenarioReport()
+    public async Task MeasureAsync_WithMetricsPathSet_WritesScenarioReport()
     {
         PostgresScenarioHost host = _host;
         string reportPath = Path.Combine(
             Path.GetTempPath(),
             $"jsonapi-metrics-{Guid.NewGuid():N}.json"
         );
-        string? previousPath = Environment.GetEnvironmentVariable(QueryMetrics.PathVariable);
-        Environment.SetEnvironmentVariable(QueryMetrics.PathVariable, reportPath);
 
         try
         {
-            HttpResponseMessage response = await QueryMetrics.MeasureAsync(host, () =>
-                host.Client.GetAsync(
-                    "/api/scenario/articles?include=comments,tags,comments.author&sort=id"
-                )
+            HttpResponseMessage response = await QueryMetrics.MeasureWithPathAsync(
+                host.Commands,
+                () =>
+                    host.Client.GetAsync(
+                        "/api/scenario/articles?include=comments,tags,comments.author&sort=id"
+                    ),
+                reportPath
             );
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
@@ -144,7 +145,7 @@ public class PostgresScenarioTests : IClassFixture<PostgresScenarioHostFixture>
             Assert.NotNull(report);
             QueryScenarioMetrics scenario = Assert.Single(report.Scenarios);
             Assert.Equal(
-                nameof(MeasureAsync_WithMetricsPathVariableSet_WritesScenarioReport),
+                nameof(MeasureAsync_WithMetricsPathSet_WritesScenarioReport),
                 scenario.Name
             );
             Assert.Equal(host.Commands.Commands.Count, scenario.CommandCount);
@@ -154,39 +155,38 @@ public class PostgresScenarioTests : IClassFixture<PostgresScenarioHostFixture>
         }
         finally
         {
-            Environment.SetEnvironmentVariable(QueryMetrics.PathVariable, previousPath);
             File.Delete(reportPath);
         }
     }
 
     [Fact]
-    public async Task MeasureAsync_WithMetricsPathVariableUnset_DoesNotWriteReport()
+    public async Task MeasureAsync_WithMetricsPathUnset_DoesNotWriteReport()
     {
         PostgresScenarioHost host = _host;
         string reportPath = Path.Combine(
             Path.GetTempPath(),
             $"jsonapi-metrics-{Guid.NewGuid():N}.json"
         );
-        string? previousPath = Environment.GetEnvironmentVariable(QueryMetrics.PathVariable);
 
         try
         {
-            Environment.SetEnvironmentVariable(QueryMetrics.PathVariable, reportPath);
-            await QueryMetrics.MeasureAsync(host, () =>
-                host.Client.GetAsync("/api/scenario/articles?sort=id")
+            await QueryMetrics.MeasureWithPathAsync(
+                host.Commands,
+                () => host.Client.GetAsync("/api/scenario/articles?sort=id"),
+                reportPath
             );
             Assert.True(File.Exists(reportPath));
 
             File.Delete(reportPath);
-            Environment.SetEnvironmentVariable(QueryMetrics.PathVariable, null);
-            await QueryMetrics.MeasureAsync(host, () =>
-                host.Client.GetAsync("/api/scenario/articles?sort=id")
+            await QueryMetrics.MeasureWithPathAsync(
+                host.Commands,
+                () => host.Client.GetAsync("/api/scenario/articles?sort=id"),
+                path: null
             );
             Assert.False(File.Exists(reportPath));
         }
         finally
         {
-            Environment.SetEnvironmentVariable(QueryMetrics.PathVariable, previousPath);
             File.Delete(reportPath);
         }
     }

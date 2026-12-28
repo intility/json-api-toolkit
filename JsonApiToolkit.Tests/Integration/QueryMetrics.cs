@@ -38,13 +38,28 @@ public static class QueryMetrics
     /// Runs a scenario and writes its query metrics to the report when the path variable is set.
     /// The scenario name defaults to the calling test method name.
     /// </summary>
-    public static async Task<T> MeasureAsync<T>(
+    public static Task<T> MeasureAsync<T>(
         CommandRecorder commands,
         Func<Task<T>> scenario,
         [CallerMemberName] string scenarioName = ""
+    ) =>
+        MeasureWithPathAsync(
+            commands,
+            scenario,
+            Environment.GetEnvironmentVariable(PathVariable),
+            scenarioName
+        );
+
+    /// <summary>
+    /// Runs a scenario and writes its query metrics to an explicit report path. A null path does not record metrics.
+    /// </summary>
+    internal static async Task<T> MeasureWithPathAsync<T>(
+        CommandRecorder commands,
+        Func<Task<T>> scenario,
+        string? path,
+        [CallerMemberName] string scenarioName = ""
     )
     {
-        string? path = Environment.GetEnvironmentVariable(PathVariable);
         int runCount = string.IsNullOrWhiteSpace(path) ? 1 : TimedRunCount;
         List<double> durations = new(runCount);
         T result = default!;
