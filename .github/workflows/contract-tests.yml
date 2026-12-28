@@ -51,7 +51,7 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+      - uses: voidzero-dev/setup-vp@18364cd6654b7cbd8e66ce9e864c858e19681f28 # v1.23.1
         if: steps.filter.outputs.contract == 'true'
         with:
           working-directory: clients/typescript
