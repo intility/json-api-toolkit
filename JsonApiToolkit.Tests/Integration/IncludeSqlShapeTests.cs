@@ -8,40 +8,22 @@ using Microsoft.EntityFrameworkCore;
 namespace JsonApiToolkit.Tests.Integration;
 
 [Collection(PostgresCollection.Name)]
-public class IncludeSqlShapeTests : IAsyncLifetime
+public class IncludeSqlShapeTests : IClassFixture<IncludeSqlShapeHostFixture>
 {
     private const string FilteredCommentText = "Sample comment 1 on article 1";
     private const string FilterPredicate = $"\"Text\" = '{FilteredCommentText}'";
     private const string TieBreakerOrderBy = "ORDER BY a.\"AuthorId\", a.\"Id\"";
-    private readonly PostgresFixture _postgres;
     private readonly JsonSerializerOptions _jsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
     };
-    private PostgresScenarioHost _singleQueryHost = null!;
-    private PostgresScenarioHost _splitQueryHost = null!;
+    private readonly PostgresScenarioHost _singleQueryHost;
+    private readonly PostgresScenarioHost _splitQueryHost;
 
-    public IncludeSqlShapeTests(PostgresFixture postgres)
+    public IncludeSqlShapeTests(IncludeSqlShapeHostFixture fixture)
     {
-        _postgres = postgres;
-    }
-
-    public async Task InitializeAsync()
-    {
-        _singleQueryHost = await PostgresScenarioHost.StartAsync(
-            _postgres,
-            QuerySplittingBehavior.SingleQuery
-        );
-        _splitQueryHost = await PostgresScenarioHost.StartAsync(
-            _postgres,
-            QuerySplittingBehavior.SplitQuery
-        );
-    }
-
-    public async Task DisposeAsync()
-    {
-        await _singleQueryHost.DisposeAsync();
-        await _splitQueryHost.DisposeAsync();
+        _singleQueryHost = fixture.SingleQueryHost;
+        _splitQueryHost = fixture.SplitQueryHost;
     }
 
     [Fact]
