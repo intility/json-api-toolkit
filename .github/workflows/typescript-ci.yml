@@ -23,38 +23,27 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  changes:
-    name: Detect changes
+  quality:
+    name: Check, test and build
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
-    outputs:
-      typescript: ${{ steps.filter.outputs.typescript }}
+    defaults:
+      run:
+        working-directory: clients/typescript
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: github.event_name == 'push'
-
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
+        if: github.event_name == 'pull_request'
         with:
           filters: |
             typescript:
               - 'clients/typescript/**'
               - '.github/workflows/typescript-ci.yml'
 
-  quality:
-    name: Check, test and build
-    needs: changes
-    if: needs.changes.outputs.typescript == 'true'
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: clients/typescript
-    steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name != 'pull_request' || steps.filter.outputs.typescript == 'true'
 
       - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+        if: github.event_name != 'pull_request' || steps.filter.outputs.typescript == 'true'
         with:
           working-directory: clients/typescript
           node-version-file: .node-version
@@ -63,12 +52,15 @@ jobs:
           cache-save: ${{ github.event_name == 'push' }}
 
       - name: Check
+        if: github.event_name != 'pull_request' || steps.filter.outputs.typescript == 'true'
         run: vp check --deny-warnings
 
       - name: Test
+        if: github.event_name != 'pull_request' || steps.filter.outputs.typescript == 'true'
         run: vp test src/
 
       - name: Build
+        if: github.event_name != 'pull_request' || steps.filter.outputs.typescript == 'true'
         run: vp pack
 
   status:
@@ -76,6 +68,7 @@ jobs:
     runs-on: ubuntu-latest
     if: always()
     needs: [quality]
+    permissions: {}
     steps:
       - name: Check result
         run: |
