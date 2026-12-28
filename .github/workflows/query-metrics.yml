@@ -3,6 +3,16 @@ name: Query Metrics
 on:
   pull_request:
     types: [opened, synchronize, reopened, labeled, unlabeled]
+    paths:
+      - 'JsonApiToolkit/**'
+      - 'JsonApiToolkit.Core/**'
+      - 'JsonApiToolkit.Tests/**'
+      - 'tools/**'
+      - 'Directory.Build.props'
+      - 'Directory.Packages.props'
+      - 'global.json'
+      - '.config/**'
+      - '.github/workflows/query-metrics.yml'
 
 concurrency:
   group: query-metrics-${{ github.ref }}
