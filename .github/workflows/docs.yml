@@ -18,18 +18,17 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  changes:
-    name: Detect changes
-    if: github.event_name == 'pull_request'
+  build:
+    name: "Docs: Build"
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      packages: read
       pull-requests: read
-    outputs:
-      docs: ${{ steps.filter.outputs.docs }}
     steps:
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
+        if: github.event_name == 'pull_request'
         with:
           filters: |
             docs:
@@ -39,21 +38,13 @@ jobs:
               - 'JsonApiToolkit/**'
               - '.github/workflows/docs.yml'
 
-  build:
-    name: "Docs: Build"
-    needs: changes
-    if: always() && (needs.changes.result == 'skipped' || needs.changes.outputs.docs
-      == 'true')
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      packages: read
-    steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: github.event_name != 'pull_request' || steps.filter.outputs.docs == 'true'
         with:
           fetch-depth: 0
 
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: github.event_name != 'pull_request' || steps.filter.outputs.docs == 'true'
         with:
           global-json-file: global.json
           cache: true
@@ -67,31 +58,38 @@ jobs:
       # dotnet-api-docs resolves framework assemblies from the ASP.NET Core 10 runtime.
       # global.json only installs SDK 11, so fresh runners lack it.
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        if: github.event_name != 'pull_request' || steps.filter.outputs.docs == 'true'
         with:
           dotnet-version: 10.0.x
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: github.event_name != 'pull_request' || steps.filter.outputs.docs == 'true'
         with:
           python-version: "3.13"
 
       - name: Build library (for API XML docs)
+        if: github.event_name != 'pull_request' || steps.filter.outputs.docs == 'true'
         env:
           NUGET_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: dotnet build JsonApiToolkit/JsonApiToolkit.csproj -c Release
           --framework net10.0 -o JsonApiToolkit/bin/docs
 
       - name: Install Intility.DotnetApiDocs
+        if: github.event_name != 'pull_request' || steps.filter.outputs.docs == 'true'
         env:
           NUGET_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: dotnet tool install -g Intility.DotnetApiDocs --version 0.1.5
 
       - name: Generate API reference
+        if: github.event_name != 'pull_request' || steps.filter.outputs.docs == 'true'
         run: dotnet-api-docs --input JsonApiToolkit/bin/docs --output docs/api --strict
 
       - name: Install Python dependencies
+        if: github.event_name != 'pull_request' || steps.filter.outputs.docs == 'true'
         run: uv venv && uv pip install -r docs/requirements.txt
 
       - name: Build Documentation
+        if: github.event_name != 'pull_request' || steps.filter.outputs.docs == 'true'
         run: uv run zensical build --strict
 
       - name: Upload artifact

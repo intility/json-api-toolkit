@@ -13,14 +13,13 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  changes:
-    name: Detect changes
+  contract:
+    name: Run contract tests (${{ matrix.tfm }})
     runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
-    outputs:
-      contract: ${{ steps.filter.outputs.contract }}
+    strategy:
+      fail-fast: false
+      matrix:
+        tfm: [net10.0, net11.0]
     steps:
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
@@ -33,19 +32,11 @@ jobs:
               - 'clients/typescript/**'
               - '.github/workflows/contract-tests.yml'
 
-  contract:
-    name: Run contract tests (${{ matrix.tfm }})
-    needs: changes
-    if: needs.changes.outputs.contract == 'true'
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        tfm: [net10.0, net11.0]
-    steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.filter.outputs.contract == 'true'
 
       - name: Setup .NET
+        if: steps.filter.outputs.contract == 'true'
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
@@ -55,12 +46,13 @@ jobs:
             **/Directory.Packages.props
 
       - name: Setup .NET 10 SDK
-        if: matrix.tfm == 'net10.0'
+        if: steps.filter.outputs.contract == 'true' && matrix.tfm == 'net10.0'
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: 10.0.x
 
       - uses: voidzero-dev/setup-vp@12ac3887d08942687c0a9b09c59b320aacd7bf11 # v1.22.1
+        if: steps.filter.outputs.contract == 'true'
         with:
           working-directory: clients/typescript
           node-version-file: .node-version
@@ -69,9 +61,11 @@ jobs:
           cache-save: false
 
       - name: Build sample API
+        if: steps.filter.outputs.contract == 'true'
         run: dotnet build samples/ContractApi --configuration Release --framework ${{ matrix.tfm }}
 
       - name: Start sample APIs
+        if: steps.filter.outputs.contract == 'true'
         run: |
           ASPNETCORE_URLS=http://localhost:5198 \
             dotnet run --project samples/ContractApi --configuration Release \
@@ -84,6 +78,7 @@ jobs:
           done
 
       - name: Run contract test suite
+        if: steps.filter.outputs.contract == 'true'
         working-directory: clients/typescript
         run: vp test contract/
 
