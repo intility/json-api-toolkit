@@ -33,15 +33,17 @@ jobs:
               - 'JsonApiToolkit.TypeGen/**'
               - 'JsonApiToolkit.TypeGen.Tests/**'
               - 'samples/**'
+              - 'tools/**'
               - 'JsonApiToolkit.slnx'
               - '.github/scripts/**'
               - 'Directory.Build.props'
+              - 'Directory.Packages.props'
               - 'global.json'
               - '.config/**'
               - '.github/workflows/ci-cd.yml'
 
   test:
-    name: Test (${{ matrix.tfm }})
+    name: Test (${{ matrix.project }}, ${{ matrix.tfm }})
     needs: changes
     if: needs.changes.outputs.dotnet == 'true'
     runs-on: ubuntu-latest
@@ -50,7 +52,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        tfm: [net10.0, net11.0]
+        include:
+          - project: JsonApiToolkit.Tests
+            tfm: net10.0
+          - project: JsonApiToolkit.Tests
+            tfm: net11.0
+          - project: JsonApiToolkit.Client.Tests
+            tfm: net10.0
+          - project: JsonApiToolkit.Client.Tests
+            tfm: net11.0
+          - project: JsonApiToolkit.TypeGen.Tests
+            tfm: net10.0
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -71,27 +83,12 @@ jobs:
           dotnet-version: 10.0.x
 
       - name: Restore
-        run: |
-          dotnet restore JsonApiToolkit.Tests/JsonApiToolkit.Tests.csproj
-          dotnet restore JsonApiToolkit.Client.Tests/JsonApiToolkit.Client.Tests.csproj
-          if [[ "${{ matrix.tfm }}" == "net10.0" ]]; then
-            dotnet restore JsonApiToolkit.TypeGen.Tests/JsonApiToolkit.TypeGen.Tests.csproj
-          fi
+        run: dotnet restore ${{ matrix.project }}/${{ matrix.project }}.csproj
 
       - name: Test
-        run: dotnet test JsonApiToolkit.Tests/JsonApiToolkit.Tests.csproj
+        run: dotnet test ${{ matrix.project }}/${{ matrix.project }}.csproj
           --configuration Release --framework ${{ matrix.tfm }}
           --verbosity normal --no-restore
-
-      - name: Test Client
-        run: dotnet test JsonApiToolkit.Client.Tests/JsonApiToolkit.Client.Tests.csproj
-          --configuration Release --framework ${{ matrix.tfm }}
-          --verbosity normal --no-restore
-
-      - name: Test TypeGen
-        if: matrix.tfm == 'net10.0'
-        run: dotnet test JsonApiToolkit.TypeGen.Tests/JsonApiToolkit.TypeGen.Tests.csproj
-          --configuration Release --no-restore
 
   quality:
     name: Format and Typegen
