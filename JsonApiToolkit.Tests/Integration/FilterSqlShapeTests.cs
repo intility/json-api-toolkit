@@ -67,7 +67,7 @@ public class FilterSqlShapeTests : IClassFixture<PostgresScenarioHostFixture>
 
         string dataSql = GetDataSql();
         Assert.Contains("LIKE", dataSql);
-        Assert.Contains("\"Id\" = ANY (@", dataSql);
+        Assert.Contains("\"Id\" = ANY (@", dataSql.Split("NOT (")[0]);
         Assert.Contains("NOT (a.\"Id\" = ANY (@", dataSql);
     }
 

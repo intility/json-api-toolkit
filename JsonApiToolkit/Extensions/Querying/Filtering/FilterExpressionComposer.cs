@@ -615,8 +615,8 @@ public sealed class FilterExpressionComposer(
     }
 
     /// <summary>
-    /// Wraps a filter value so that EF Core sends it as a SQL parameter, as it does for a captured
-    /// variable. A plain constant makes EF Core compile the query again for each new value.
+    /// Wraps a filter value so EF Core sends it as a SQL parameter, like a captured variable.
+    /// A plain constant makes EF Core compile the query again for each new value.
     /// </summary>
     private static Expression BuildValue(object? value, Type type)
     {
