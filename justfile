@@ -151,7 +151,7 @@ test-contract: deps-ts
 [group('quality')]
 upgrade-ts:
     cd {{ts}} && mise exec -- pnpm dlx --package=vite-plus@latest vp migrate --no-interactive --no-hooks --no-agent --no-editor
-    cd {{ts}} && mise exec -- pnpm self-update 11
+    cd {{ts}} && mise exec -- pnpm self-update 12
     node=$(mise latest node@$(cut -d. -f1 {{ts}}/.node-version)) && echo "$node" > {{ts}}/.node-version
 
 # Regenerate api-types.gen.ts for the ContractApi sample from its [JsonApiResource] types.
