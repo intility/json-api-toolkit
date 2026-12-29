@@ -6,7 +6,7 @@
  * Wrapped in an uncalled function: `vp check` still type-checks the body, but nothing here runs, so
  * the `@ts-expect-error` calls never throw.
  */
-import { it } from "vite-plus/test";
+import { expect, it } from "vite-plus/test";
 
 import { FilterGroupBuilder } from "./FilterGroupBuilder.ts";
 import { JsonApiQueryBuilder } from "./JsonApiQueryBuilder.ts";
@@ -54,5 +54,5 @@ function _typeOnlyProbes() {
 }
 
 it("type probes compile", () => {
-  void _typeOnlyProbes;
+  expect(_typeOnlyProbes).toBeTypeOf("function");
 });
