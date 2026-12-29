@@ -1,6 +1,7 @@
 using JsonApiToolkit.Extensions.Querying;
 using JsonApiToolkit.Models.Querying.Filtering;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 
 namespace JsonApiToolkit.Tests.Extensions.Filtering;
 
@@ -17,6 +18,9 @@ public class FilterExpressionComposerEfCoreTests
         public int Id { get; set; }
         public string Name { get; set; } = "";
         public int Age { get; set; }
+        public int? Rank { get; set; }
+        public DateTime Joined { get; set; }
+        public List<string> Tags { get; set; } = [];
         public Address? Address { get; set; }
         public List<Post> Posts { get; set; } = [];
     }
@@ -129,6 +133,47 @@ public class FilterExpressionComposerEfCoreTests
         var result = Run(Single("age", op, value));
 
         Assert.Equal(expected, result.Select(a => a.Id));
+    }
+
+    [Theory]
+    [InlineData("age", FilterOperator.Eq, "30", "40")]
+    [InlineData("age", FilterOperator.Gt, "30", "40")]
+    [InlineData("age", FilterOperator.In, "30", "30,40,50")]
+    [InlineData("age", FilterOperator.Nin, "30", "40,50")]
+    [InlineData("age", FilterOperator.Like, "3", "4")]
+    [InlineData("rank", FilterOperator.Eq, "1", "2")]
+    [InlineData("rank", FilterOperator.In, "1", "2,3")]
+    [InlineData("rank", FilterOperator.Like, "1", "2")]
+    [InlineData("name", FilterOperator.Ne, "Ada", "Bob")]
+    [InlineData("name", FilterOperator.Like, "a", "b")]
+    [InlineData("joined", FilterOperator.Eq, "2026-01-01", "2026-01-02")]
+    [InlineData("tags", FilterOperator.Eq, "red", "blue")]
+    [InlineData("posts.title", FilterOperator.Eq, "Draft", "Second Post")]
+    public void Compose_WithNewValue_ReusesCompiledQuery(
+        string field,
+        FilterOperator op,
+        string firstValue,
+        string secondValue
+    )
+    {
+        int compilations = 0;
+        DbContextOptions<BlogContext> options = new DbContextOptionsBuilder<BlogContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .LogTo(
+                (eventId, _) => eventId == CoreEventId.QueryCompilationStarting,
+                _ => compilations++
+            )
+            .Options;
+        using BlogContext context = new(options);
+
+        foreach (string value in new[] { firstValue, secondValue })
+        {
+            var lambda = Composer.Compose<Author>(Single(field, op, value));
+            Assert.NotNull(lambda);
+            _ = context.Authors.Where(lambda).ToList();
+        }
+
+        Assert.Equal(1, compilations);
     }
 
     [Fact]

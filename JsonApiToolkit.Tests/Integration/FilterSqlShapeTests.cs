@@ -67,8 +67,8 @@ public class FilterSqlShapeTests : IClassFixture<PostgresScenarioHostFixture>
 
         string dataSql = GetDataSql();
         Assert.Contains("LIKE", dataSql);
-        Assert.Contains("\"Id\" IN (", dataSql);
-        Assert.Contains("\"Id\" <> 2", dataSql);
+        Assert.Contains("\"Id\" = ANY (@", dataSql.Split("NOT (")[0]);
+        Assert.Contains("NOT (a.\"Id\" = ANY (@", dataSql);
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public class FilterSqlShapeTests : IClassFixture<PostgresScenarioHostFixture>
         Assert.Equal(expected.Select(id => id.ToString()), document.Data.Select(r => r.Id));
 
         string dataSql = GetDataSql();
-        Assert.Contains("\"Title\" <> '", dataSql);
+        Assert.Contains("\"Title\" <> @", dataSql);
     }
 
     [Fact]
