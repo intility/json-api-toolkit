@@ -3,7 +3,7 @@
  * check`. Each probe pairs a positive assignment with a `@ts-expect-error` negative so both
  * directions are pinned.
  */
-import { it } from "vite-plus/test";
+import { expect, it } from "vite-plus/test";
 
 import type { AttributeKeys, RelationshipKeys } from "./query-builder.ts";
 
@@ -47,7 +47,7 @@ const deepPath: AttributeKeys<Article> = "comments.author.name";
 const deepPathBogusRelationship: AttributeKeys<Article> = "bogus.author.name";
 
 it("type probes compile", () => {
-  void [author, editor, comments, tags, publishedAt, tagsAttr, authorEmail];
-  void [id, commentText, commentAuthorName];
-  void [deepPath, deepPathBogusRelationship];
+  expect([author, editor, comments, tags, publishedAt, tagsAttr, authorEmail]).toHaveLength(7);
+  expect([id, commentText, commentAuthorName]).toHaveLength(3);
+  expect([deepPath, deepPathBogusRelationship]).toHaveLength(2);
 });
