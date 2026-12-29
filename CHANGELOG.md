@@ -1,5 +1,32 @@
 # Changelog
 
+## [3.2.1](https://github.com/intility/json-api-toolkit/compare/v3.2.0...v3.2.1) (2026-12-29)
+
+
+### Bug Fixes
+
+* **ci:** pass path separator to git add in mark-dependents ([#319](https://github.com/intility/json-api-toolkit/issues/319)) ([@erlendellefsen](https://github.com/erlendellefsen)) ([6966464](https://github.com/intility/json-api-toolkit/commit/696646435e3a34da45dc5e7c805499a1d79da2ed))
+* **justfile:** install TypeScript deps when missing ([#321](https://github.com/intility/json-api-toolkit/issues/321)) ([@erlendellefsen](https://github.com/erlendellefsen)) ([ed7df83](https://github.com/intility/json-api-toolkit/commit/ed7df83648b64b910350237bcf78dcb20b180654))
+
+
+### Performance Improvements
+
+* **filtering:** send filter values as SQL parameters ([#334](https://github.com/intility/json-api-toolkit/issues/334)) ([@erlendellefsen](https://github.com/erlendellefsen)) ([efa1bf9](https://github.com/intility/json-api-toolkit/commit/efa1bf93e6dbb4e139f4281f006c0b122ef9f78d))
+
+
+### Build System
+
+* Bump the nuget group with 1 update ([#332](https://github.com/intility/json-api-toolkit/issues/332)) ([@dependabot](https://github.com/dependabot)[bot]) ([e9cb527](https://github.com/intility/json-api-toolkit/commit/e9cb5275d36da0b9072c617b92f8f0746246e572))
+
+
+### CI
+
+* **deps:** Bump the github-actions group across 1 directory with 7 updates ([#333](https://github.com/intility/json-api-toolkit/issues/333)) ([@dependabot](https://github.com/dependabot)[bot]) ([1dd16e4](https://github.com/intility/json-api-toolkit/commit/1dd16e40aa77999056444eec3dec3386ec8ae2f7))
+* **query-metrics:** run base and head integration tests in parallel ([#326](https://github.com/intility/json-api-toolkit/issues/326)) ([@erlendellefsen](https://github.com/erlendellefsen)) ([ffd9de3](https://github.com/intility/json-api-toolkit/commit/ffd9de399f962b5909d48b1705ba18c6b60dc8a1))
+* **query-metrics:** skip pull requests that do not change .NET code ([#324](https://github.com/intility/json-api-toolkit/issues/324)) ([@erlendellefsen](https://github.com/erlendellefsen)) ([83794ea](https://github.com/intility/json-api-toolkit/commit/83794eaa163645332479adc46111fd63b3b57265))
+* run .NET test projects in parallel jobs ([#327](https://github.com/intility/json-api-toolkit/issues/327)) ([@erlendellefsen](https://github.com/erlendellefsen)) ([c58b9e3](https://github.com/intility/json-api-toolkit/commit/c58b9e34bdccabe350b3b71ff48e2c0e0861464b))
+* run path filters inside gated jobs ([#329](https://github.com/intility/json-api-toolkit/issues/329)) ([@erlendellefsen](https://github.com/erlendellefsen)) ([eb96dee](https://github.com/intility/json-api-toolkit/commit/eb96deee3341fe8a5998ecafc980c95f332267ce))
+
 ## [3.2.0](https://github.com/intility/json-api-toolkit/compare/v3.1.1...v3.2.0) (2026-12-23)
 
 
