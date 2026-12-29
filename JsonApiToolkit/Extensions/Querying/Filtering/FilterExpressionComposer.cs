@@ -370,17 +370,17 @@ public sealed class FilterExpressionComposer(
                 return wholeDay;
         }
 
-        ConstantExpression constant = Expression.Constant(filterValue, targetType);
+        Expression operand = BuildValue(filterValue, targetType);
 
         return filter.Operator switch
         {
-            FilterOperator.Eq => Expression.Equal(propertyAccess, constant),
-            FilterOperator.Ne => Expression.NotEqual(propertyAccess, constant),
-            FilterOperator.Gt => Expression.GreaterThan(propertyAccess, constant),
-            FilterOperator.Ge => Expression.GreaterThanOrEqual(propertyAccess, constant),
-            FilterOperator.Lt => Expression.LessThan(propertyAccess, constant),
-            FilterOperator.Le => Expression.LessThanOrEqual(propertyAccess, constant),
-            _ => Expression.Equal(propertyAccess, constant),
+            FilterOperator.Eq => Expression.Equal(propertyAccess, operand),
+            FilterOperator.Ne => Expression.NotEqual(propertyAccess, operand),
+            FilterOperator.Gt => Expression.GreaterThan(propertyAccess, operand),
+            FilterOperator.Ge => Expression.GreaterThanOrEqual(propertyAccess, operand),
+            FilterOperator.Lt => Expression.LessThan(propertyAccess, operand),
+            FilterOperator.Le => Expression.LessThanOrEqual(propertyAccess, operand),
+            _ => Expression.Equal(propertyAccess, operand),
         };
     }
 
@@ -433,7 +433,7 @@ public sealed class FilterExpressionComposer(
             Expression containsCall = Expression.Call(
                 itemParam,
                 _stringContainsMethod,
-                Expression.Constant(StripLikeWildcards(filter.Value))
+                BuildValue(StripLikeWildcards(filter.Value), typeof(string))
             );
             LambdaExpression predicate = Expression.Lambda(containsCall, itemParam);
             MethodInfo anyMethod = ReflectionMethodCache.GetEnumerableAnyWithPredicate(elementType);
@@ -471,7 +471,7 @@ public sealed class FilterExpressionComposer(
             Expression contains = Expression.Call(
                 ReflectionMethodCache.GetEnumerableContains(elementType),
                 collectionAccess,
-                Expression.Constant(filterValue, elementType)
+                BuildValue(filterValue, elementType)
             );
 
             return filter.Operator is FilterOperator.In or FilterOperator.Eq
@@ -525,7 +525,7 @@ public sealed class FilterExpressionComposer(
             return Expression.Call(
                 property,
                 _stringContainsMethod,
-                Expression.Constant(cleanValue)
+                BuildValue(cleanValue, typeof(string))
             );
 
         Type? underlyingType = Nullable.GetUnderlyingType(property.Type);
@@ -546,7 +546,7 @@ public sealed class FilterExpressionComposer(
             Expression containsCall = Expression.Call(
                 Expression.Call(property, toStringMethod!),
                 _stringContainsMethod,
-                Expression.Constant(cleanValue)
+                BuildValue(cleanValue, typeof(string))
             );
 
             return Expression.AndAlso(notNullCheck, containsCall);
@@ -556,7 +556,7 @@ public sealed class FilterExpressionComposer(
         return Expression.Call(
             Expression.Call(property, valueToString),
             _stringContainsMethod,
-            Expression.Constant(cleanValue)
+            BuildValue(cleanValue, typeof(string))
         );
     }
 
@@ -611,7 +611,28 @@ public sealed class FilterExpressionComposer(
         if (property.Type != listElementType)
             property = Expression.Convert(property, listElementType);
 
-        return Expression.Call(Expression.Constant(typedList, listType), containsMethod, property);
+        return Expression.Call(BuildValue(typedList, listType), containsMethod, property);
+    }
+
+    /// <summary>
+    /// Wraps a filter value so that EF Core sends it as a SQL parameter, as it does for a captured
+    /// variable. A plain constant makes EF Core compile the query again for each new value.
+    /// </summary>
+    private static Expression BuildValue(object? value, Type type)
+    {
+        if (value == null)
+            return Expression.Constant(null, type);
+
+        object holder = Activator.CreateInstance(
+            typeof(ValueHolder<>).MakeGenericType(type),
+            value
+        )!;
+        return Expression.Property(Expression.Constant(holder), nameof(ValueHolder<object>.Value));
+    }
+
+    private sealed class ValueHolder<T>(T value)
+    {
+        public T Value { get; } = value;
     }
 
     private static void ThrowIfTooDeep(int depth, FilterParameter filter)
@@ -659,8 +680,8 @@ public sealed class FilterExpressionComposer(
         if (day.Date == DateTime.MaxValue.Date)
             return null;
 
-        ConstantExpression start = Expression.Constant(day, targetType);
-        ConstantExpression next = Expression.Constant(day.AddDays(1), targetType);
+        Expression start = BuildValue(day, targetType);
+        Expression next = BuildValue(day.AddDays(1), targetType);
         Expression onDay = Expression.AndAlso(
             Expression.GreaterThanOrEqual(propertyAccess, start),
             Expression.LessThan(propertyAccess, next)

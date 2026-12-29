@@ -11,7 +11,7 @@ namespace JsonApiToolkit.Tests.Integration;
 public class IncludeSqlShapeTests : IClassFixture<IncludeSqlShapeHostFixture>
 {
     private const string FilteredCommentText = "Sample comment 1 on article 1";
-    private const string FilterPredicate = $"\"Text\" = '{FilteredCommentText}'";
+    private const string FilterPredicate = "\"Text\" = @";
     private const string TieBreakerOrderBy = "ORDER BY a.\"AuthorId\", a.\"Id\"";
     private readonly JsonSerializerOptions _jsonOptions = new()
     {
